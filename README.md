@@ -59,7 +59,7 @@ npm run create-admin -- "האימייל-שלך@example.com" "סיסמה-חדשה
 בדיוק כמו באתר הציפורניים: **Vercel** (אחסון) + **Turso** (מסד נתונים תואם-SQLite בענן) — שניהם חינמיים בלי כרטיס אשראי.
 
 1. **Turso**: פתחי חשבון ב-https://turso.tech, צרי מסד נתונים, קחי את ה-URL (`libsql://...`) והטוקן
-2. **Vercel**: פתחי חשבון (הכי קל עם GitHub), ייבאי את הריפו, והוסיפי משתני סביבה: `DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_DEFAULT_PASSWORD`, `APP_BASE_URL`, `SONG_PROVIDER` (ו-`SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` אם עברתן ל-Spotify אמיתי)
+2. **Vercel**: פתחי חשבון (הכי קל עם GitHub), ייבאי את הריפו, והוסיפי משתני סביבה: `DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_DEFAULT_PASSWORD`, `SONG_PROVIDER` (ו-`SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` אם עברתן ל-Spotify אמיתי)
 3. אחרי היצירה הראשונה של מסד הנתונים ב-Turso, יש להריץ פעם אחת:
    ```bash
    DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npx prisma db seed
