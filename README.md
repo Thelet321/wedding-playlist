@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# פלייליסט לחתונה
 
-## Getting Started
+אפליקציית ווב לבניית פלייליסט חתונה משולב: הכלה והחתן קובעים זמנים לכל חלק באירוע, כל אורח מקבל לינק אישי לבחירת שירים, והמערכת מונעת כפילויות ומחשבת כמה שירים כל אורח יכול לבחור.
 
-First, run the development server:
+## הרצה מקומית
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+האתר יעלה בכתובת http://localhost:3000 — פאנל הניהול תחת `/admin`, ועמוד האורח האישי בכתובת `/g/<token>` (הלינק שנוצר לכל אורח).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## כניסה לפאנל הניהול
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+נוצר משתמש אדמין לפי `ADMIN_EMAIL`/`ADMIN_DEFAULT_PASSWORD` ב-`.env`. להחליף סיסמה:
 
-## Learn More
+```bash
+npm run create-admin -- "האימייל-שלך@example.com" "סיסמה-חדשה-וחזקה"
+```
 
-To learn more about Next.js, take a look at the following resources:
+## איך המערכת עובדת
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **חלקי האירוע** (`/admin/parts`): שלושה חלקים קבועים — קבלת פנים, חופה וסעודה, ריקודים. לכל חלק קובעים **משך בדקות** ו**אורך שיר ממוצע** (ברירת מחדל 3:30) — מכאן נגזר **סה"כ מספר השירים** שנכנס לחלק. קובעים גם כמה שירים **אתם** רוצים לבחור בעצמכם לחלק הזה.
+- **מכסת אורח**: נגזרת אוטומטית = (סה"כ שירים לחלק − השירים שלכם) ÷ מספר האורחים שיש להם לינק. זה מתעדכן בעצמו בכל פעם שמוסיפים אורח או משנים זמנים — לא צריך לחשב בעצמכם.
+- **אורחים** (`/admin/guests`): מוסיפים שם (וטלפון, לא חובה) ומקבלים לינק אישי להעתקה ושליחה בוואטסאפ. אפשר להסיר אורח — השירים ששמר משתפררים לבחירה מחדש.
+- **השירים שלנו** (`/admin/picks`): אתם בוחרים את השירים שלכם לכל חלק, עד המכסה שהגדרתם.
+- **מניעת כפילויות**: שיר שנבחר כבר (ע"י אורח או על ידכם) מסומן "נבחר כבר" בתוצאות החיפוש של כל אורח/ת אחר/ת, ולא ניתן להוספה — כולל הגנה מפני שני אנשים שבוחרים בדיוק באותו רגע.
+- **הפלייליסט הסופי** (`/admin/playlist`): רשימה מלאה לכל חלק, לפי מי בחר מה, עם כפתור להעתקת כל הרשימה כטקסט.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## חיפוש שירים
 
-## Deploy on Vercel
+כרגע `SONG_PROVIDER=mock` — חיפוש מתוך קטלוג מובנה קטן (כ-35 שירים נפוצים לחתונות, עברי ובינלאומי), כדי שכל האפליקציה תעבוד מקצה לקצה בלי צורך בחשבון חיצוני.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+כדי לחפש מתוך כל קטלוג Spotify האמיתי:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. פתחי חשבון חינמי ב-https://developer.spotify.com/dashboard וצרי אפליקציה (Create app) — שם ותיאור חופשיים, Redirect URI אפשר להשאיר ריק/`http://localhost:3000`
+2. קחי משם **Client ID** ו-**Client Secret**
+3. הכניסי ל-`.env`: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
+4. שני `SONG_PROVIDER=spotify`
+
+זו הרשאת "חיפוש בלבד" (Client Credentials) — לא נדרש חיבור לחשבון Spotify האישי שלכם, ואין בה גישה לניגון או ליצירת פלייליסטים.
+
+## ניגון ביום האירוע — אין צורך לבנות נגן
+
+האפליקציה הזו עוסקת בבחירה והקצאה בלבד, לא בניגון בפועל. ביום האירוע, לוקחים את הרשימה הסופית מ-`/admin/playlist` ומנגנים אותה באחד מהאופנים הבאים:
+
+- **Spotify עם Crossfade** — בהגדרות Spotify (Settings → Crossfade) מדליקים פייד חלק בין שירים. יוצרים פלייליסט, מחפשים ומוסיפים את השירים מהרשימה, ומנגנים.
+- **djay (Algoriddim)** — אפליקציה שמתחברת לחשבון Spotify/Apple Music ועושה Automix אמיתי עם מעברים בסטייל DJ, בלי צורך בחשבון DJ מקצועי.
+
+שני האלה חוקיים (מנגנים מהחשבון שלכם) ונשמעים טוב בלי לבנות מנוע אודיו בפרויקט הזה.
+
+## גיבוי
+
+מסד הנתונים הוא קובץ יחיד — `dev.db` בתיקיית השורש. לגיבוי, להעתיק את הקובץ הזה למקום בטוח מדי פעם.
+
+## פריסה לאוויר (deployment) — חינמי
+
+בדיוק כמו באתר הציפורניים: **Vercel** (אחסון) + **Turso** (מסד נתונים תואם-SQLite בענן) — שניהם חינמיים בלי כרטיס אשראי.
+
+1. **Turso**: פתחי חשבון ב-https://turso.tech, צרי מסד נתונים, קחי את ה-URL (`libsql://...`) והטוקן
+2. **Vercel**: פתחי חשבון (הכי קל עם GitHub), ייבאי את הריפו, והוסיפי משתני סביבה: `DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_DEFAULT_PASSWORD`, `APP_BASE_URL`, `SONG_PROVIDER` (ו-`SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` אם עברתן ל-Spotify אמיתי)
+3. אחרי היצירה הראשונה של מסד הנתונים ב-Turso, יש להריץ פעם אחת:
+   ```bash
+   DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npx prisma db seed
+   ```
+
+תגידי לי כשמגיע הזמן ואני אעבור על זה איתך שלב אחר שלב.
+
+## פקודות שימושיות
+
+```bash
+npm run dev                                   # שרת פיתוח
+npm run build                                 # בנייה לפרודקשן
+npm start                                     # הרצת גרסת פרודקשן (אחרי build)
+npm run db:studio                             # ממשק גרפי לצפייה במסד הנתונים
+npm run db:migrate                            # יצירת/הרצת migration חדש אחרי שינוי בסכמה
+npm run create-admin -- "email" "password"    # יצירה/איפוס של משתמש אדמין
+```

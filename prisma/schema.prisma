@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// SQLite has no native enum type; Prisma stores these as plain TEXT (no
+// DB-level check constraint) and only enforces the allowed values in the
+// generated TypeScript client.
+enum EventPartKey {
+  OPENING
+  MAIN
+  PARTY
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+// One row per part of the wedding (opening / ceremony+dinner / party).
+// durationMinutes + avgSongSeconds + coupleReservedCount are the inputs the
+// couple sets; the per-guest quota (how many songs each guest may pick for
+// this part) is always derived from these plus the current guest count,
+// never stored directly — see lib/songs/quota.ts.
+model EventPart {
+  id                  String       @id @default(cuid())
+  key                 EventPartKey @unique
+  label               String
+  order               Int
+  durationMinutes     Int
+  avgSongSeconds       Int         @default(210)
+  coupleReservedCount Int          @default(0)
+  picks               SongPick[]
+}
+
+model Guest {
+  id        String     @id @default(cuid())
+  token     String     @unique
+  name      String
+  phone     String?
+  createdAt DateTime   @default(now())
+  picks     SongPick[]
+}
+
+// A single chosen song, either by a guest (guestId set) or by the couple
+// (guestId null). spotifyTrackId is globally unique across the whole event —
+// once any track is picked once, nobody else (guest or couple) can pick it
+// again for any part. This both drives the "already taken" UI check and is
+// enforced at the DB level so a race between two guests can't double-book
+// the same song.
+model SongPick {
+  id             String    @id @default(cuid())
+  eventPartId    String
+  eventPart      EventPart @relation(fields: [eventPartId], references: [id])
+  guestId        String?
+  // Explicit Cascade, not Prisma's SetNull default for optional relations —
+  // deleting a guest should free their reserved songs for someone else to
+  // pick, not silently relabel them as couple picks (which would also let
+  // the couple's reserved-count cap be exceeded without anyone adding a row).
+  guest          Guest?    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  spotifyTrackId String    @unique
+  trackName      String
+  artistName     String
+  durationMs     Int
+  albumArtUrl    String?
+  createdAt      DateTime  @default(now())
+
+  @@index([eventPartId])
+  @@index([guestId])
+}
