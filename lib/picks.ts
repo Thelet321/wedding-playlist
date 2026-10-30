@@ -5,7 +5,7 @@ import type { Track } from "@/lib/songs/types";
 
 export type AddPickResult =
   | { ok: true }
-  | { ok: false; reason: "ALREADY_TAKEN" | "QUOTA_FULL" };
+  | { ok: false; reason: "ALREADY_TAKEN" | "QUOTA_FULL" | "NOT_CONFIRMED" };
 
 function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -19,8 +19,16 @@ export async function addGuestPick(
 ): Promise<AddPickResult> {
   try {
     return await prisma.$transaction(async (tx) => {
+      const guest = await tx.guest.findUniqueOrThrow({ where: { id: guestId } });
+      // Defense in depth: the guest page only renders song search once RSVP
+      // is COMING, but this Server Function is reachable directly, so the
+      // real check belongs here too, not just in the UI.
+      if (guest.rsvpStatus !== "COMING") {
+        return { ok: false, reason: "NOT_CONFIRMED" } as const;
+      }
+
       const eventPart = await tx.eventPart.findUniqueOrThrow({ where: { key: eventPartKey } });
-      const guestCount = await tx.guest.count();
+      const guestCount = await tx.guest.count({ where: { rsvpStatus: "COMING" } });
       const totalSlots = computeTotalSlots(eventPart.durationMinutes, eventPart.avgSongSeconds);
       const quota = computeGuestQuota(totalSlots, eventPart.coupleReservedCount, guestCount);
 
@@ -94,4 +102,9 @@ export async function addCouplePick(eventPartKey: EventPartKey, track: Track): P
 export async function removePick(spotifyTrackId: string, asGuestId?: string): Promise<void> {
   const where = asGuestId ? { spotifyTrackId, guestId: asGuestId } : { spotifyTrackId };
   await prisma.songPick.deleteMany({ where });
+}
+
+/** Frees every song a guest had picked — only COMING guests should hold reserved songs. */
+export async function clearGuestPicks(guestId: string): Promise<void> {
+  await prisma.songPick.deleteMany({ where: { guestId } });
 }

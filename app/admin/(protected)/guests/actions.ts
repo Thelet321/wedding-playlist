@@ -8,12 +8,9 @@ import { revalidatePath } from "next/cache";
 
 const addGuestSchema = z.object({
   name: z.string().trim().min(1).max(60),
-  phone: z
-    .string()
-    .trim()
-    .max(20)
-    .optional()
-    .transform((v) => (v ? v : undefined)),
+  // Required now that this is also the WhatsApp invite number — the wa.me
+  // link has nothing to send to without it.
+  phone: z.string().trim().min(1).max(20),
 });
 
 export interface AddGuestState {
@@ -31,7 +28,7 @@ export async function addGuest(_prevState: AddGuestState, formData: FormData): P
     phone: formData.get("phone"),
   });
   if (!parsed.success) {
-    return { error: "יש להזין שם" };
+    return { error: "יש להזין שם ומספר טלפון" };
   }
 
   await prisma.guest.create({
@@ -54,5 +51,15 @@ export async function deleteGuest(guestId: string): Promise<void> {
   }
   await prisma.guest.delete({ where: { id: guestId } });
   revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+}
+
+/** Stamped when the admin presses the wa.me "send" button — see lib/whatsapp.ts. */
+export async function markReminderSentAction(guestId: string): Promise<void> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  await prisma.guest.update({ where: { id: guestId }, data: { lastReminderSentAt: new Date() } });
   revalidatePath("/admin/guests");
 }

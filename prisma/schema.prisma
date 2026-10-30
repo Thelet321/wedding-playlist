@@ -19,6 +19,13 @@ enum EventPartKey {
   PARTY
 }
 
+enum RsvpStatus {
+  PENDING
+  COMING
+  MAYBE
+  NOT_COMING
+}
+
 model AdminUser {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -29,8 +36,9 @@ model AdminUser {
 // One row per part of the wedding (opening / ceremony+dinner / party).
 // durationMinutes + avgSongSeconds + coupleReservedCount are the inputs the
 // couple sets; the per-guest quota (how many songs each guest may pick for
-// this part) is always derived from these plus the current guest count,
-// never stored directly — see lib/songs/quota.ts.
+// this part) is always derived from these plus the current count of guests
+// who RSVPed COMING, never stored directly — see lib/songs/quota.ts and
+// lib/guests.ts's countComingGuests().
 model EventPart {
   id                  String       @id @default(cuid())
   key                 EventPartKey @unique
@@ -43,12 +51,18 @@ model EventPart {
 }
 
 model Guest {
-  id        String     @id @default(cuid())
-  token     String     @unique
-  name      String
-  phone     String?
-  createdAt DateTime   @default(now())
-  picks     SongPick[]
+  id                 String     @id @default(cuid())
+  token              String     @unique
+  name               String
+  phone              String?
+  rsvpStatus         RsvpStatus @default(PENDING)
+  rsvpRespondedAt    DateTime?
+  // When an admin last clicked "send invite/reminder" for this guest — this
+  // is a manual wa.me link (she still presses send herself), so it marks
+  // "a link was opened for them", not confirmed delivery.
+  lastReminderSentAt DateTime?
+  createdAt          DateTime   @default(now())
+  picks              SongPick[]
 }
 
 // A single chosen song, either by a guest (guestId set) or by the couple

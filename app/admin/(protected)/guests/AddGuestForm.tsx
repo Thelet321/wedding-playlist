@@ -15,8 +15,14 @@ export function AddGuestForm() {
         <input name="name" required className="w-48 rounded-xl border border-zinc-200 p-2" />
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-ink">טלפון (לא חובה)</label>
-        <input name="phone" className="ltr-field w-40 rounded-xl border border-zinc-200 p-2" />
+        <label className="mb-1 block text-sm font-medium text-ink">טלפון (לשליחת הזמנה בוואטסאפ)</label>
+        <input
+          name="phone"
+          type="tel"
+          required
+          placeholder="050-1234567"
+          className="ltr-field w-40 rounded-xl border border-zinc-200 p-2"
+        />
       </div>
       <button
         type="submit"
