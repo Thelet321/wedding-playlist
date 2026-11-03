@@ -1,51 +1,107 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { addGuestPick, clearGuestPicks, removePick, type AddPickResult } from "@/lib/picks";
-import type { EventPartKey, RsvpStatus } from "@/app/generated/prisma/client";
+import { addPersonPick, clearPersonPicks, removePick, type AddPickResult } from "@/lib/picks";
+import { addMember, removeMember, setComingStatus } from "@/lib/people";
+import { getEventSettings } from "@/lib/settings";
+import type { EventPartKey } from "@/app/generated/prisma/client";
 import type { Track } from "@/lib/songs/types";
 import { revalidatePath } from "next/cache";
 
-// guestId and eventPartKey are bound server-side when this action is handed
-// to the client component (see app/g/[token]/page.tsx) — the client can
-// trigger the call but can never change which guest/part it targets.
-export async function addGuestPickAction(
-  guestId: string,
+// personId and eventPartKey are bound server-side when this action is
+// handed to the client component (see app/g/[token]/page.tsx) — the client
+// can trigger the call but can never change which person/part it targets.
+export async function addPersonPickAction(
+  personId: string,
   eventPartKey: EventPartKey,
   track: Track,
 ): Promise<AddPickResult> {
-  const result = await addGuestPick(guestId, eventPartKey, track);
+  const result = await addPersonPick(personId, eventPartKey, track);
   if (result.ok) {
-    const guest = await prisma.guest.findUnique({ where: { id: guestId }, select: { token: true } });
-    if (guest) revalidatePath(`/g/${guest.token}`);
+    const person = await prisma.person.findUnique({ where: { id: personId }, select: { token: true } });
+    if (person) revalidatePath(`/g/${person.token}`);
   }
   return result;
 }
 
-export async function removeGuestPickAction(guestId: string, spotifyTrackId: string): Promise<void> {
-  await removePick(spotifyTrackId, guestId);
-  const guest = await prisma.guest.findUnique({ where: { id: guestId }, select: { token: true } });
-  if (guest) revalidatePath(`/g/${guest.token}`);
+export async function removePersonPickAction(personId: string, spotifyTrackId: string): Promise<void> {
+  await removePick(spotifyTrackId, personId);
+  const person = await prisma.person.findUnique({ where: { id: personId }, select: { token: true } });
+  if (person) revalidatePath(`/g/${person.token}`);
 }
 
-const VALID_STATUSES: RsvpStatus[] = ["COMING", "MAYBE", "NOT_COMING"];
-
-export async function setRsvpAction(guestId: string, status: RsvpStatus): Promise<void> {
-  if (!VALID_STATUSES.includes(status)) {
-    throw new Error(`Invalid RSVP status: ${status}`);
+async function assertHeadOwnsTarget(headGroupId: string, targetPersonId: string): Promise<{ role: "HEAD" | "MEMBER" }> {
+  const target = await prisma.person.findUniqueOrThrow({ where: { id: targetPersonId } });
+  if (target.groupId !== headGroupId) {
+    throw new Error("UNAUTHORIZED");
   }
+  return target;
+}
 
-  const guest = await prisma.guest.update({
-    where: { id: guestId },
-    data: { rsvpStatus: status, rsvpRespondedAt: new Date() },
-  });
+/**
+ * Toggles whether a specific person in the head's own group is coming.
+ * `headGroupId` is bound server-side from the visiting head's own token
+ * lookup (see page.tsx) — the client can't forge a different group.
+ */
+export async function setComingStatusAction(
+  headGroupId: string,
+  targetPersonId: string,
+  status: "COMING" | "NOT_COMING",
+): Promise<void> {
+  const { registrationOpen } = await getEventSettings();
+  if (!registrationOpen) {
+    throw new Error("REGISTRATION_CLOSED");
+  }
+  await assertHeadOwnsTarget(headGroupId, targetPersonId);
 
-  // Only a COMING guest should hold reserved songs — stepping back to
-  // "maybe"/"not coming" frees them for everyone else, same as removing a
-  // guest entirely (see lib/picks.ts's clearGuestPicks).
+  await setComingStatus(targetPersonId, status);
+  // Only COMING people should hold reserved songs — stepping back to
+  // "not coming" frees them for everyone else.
   if (status !== "COMING") {
-    await clearGuestPicks(guestId);
+    await clearPersonPicks(targetPersonId);
   }
 
-  revalidatePath(`/g/${guest.token}`);
+  const head = await prisma.person.findFirstOrThrow({ where: { groupId: headGroupId, role: "HEAD" } });
+  revalidatePath(`/g/${head.token}`);
+}
+
+export async function removeMemberAction(headGroupId: string, targetPersonId: string): Promise<void> {
+  const { registrationOpen } = await getEventSettings();
+  if (!registrationOpen) {
+    throw new Error("REGISTRATION_CLOSED");
+  }
+  const target = await assertHeadOwnsTarget(headGroupId, targetPersonId);
+  if (target.role === "HEAD") {
+    throw new Error("CANNOT_REMOVE_HEAD");
+  }
+  await removeMember(targetPersonId);
+
+  const head = await prisma.person.findFirstOrThrow({ where: { groupId: headGroupId, role: "HEAD" } });
+  revalidatePath(`/g/${head.token}`);
+}
+
+export interface AddMemberState {
+  error?: string;
+}
+
+export async function addMemberAction(
+  headGroupId: string,
+  _prevState: AddMemberState,
+  formData: FormData,
+): Promise<AddMemberState> {
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) {
+    return { error: "יש להזין שם" };
+  }
+
+  const { registrationOpen } = await getEventSettings();
+  if (!registrationOpen) {
+    return { error: "ההרשמה נסגרה — אי אפשר להוסיף עוד." };
+  }
+
+  await addMember(headGroupId, name);
+
+  const head = await prisma.person.findFirstOrThrow({ where: { groupId: headGroupId, role: "HEAD" } });
+  revalidatePath(`/g/${head.token}`);
+  return {};
 }

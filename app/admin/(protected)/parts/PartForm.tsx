@@ -2,13 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { updateEventPart, type PartFormState } from "./actions";
-import { computeGuestQuota, computeTotalSlots } from "@/lib/songs/quota";
+import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 
 const initialState: PartFormState = {};
 
 export function PartForm({
   part,
-  guestCount,
+  totalComingPeople,
 }: {
   part: {
     id: string;
@@ -17,7 +17,7 @@ export function PartForm({
     avgSongSeconds: number;
     coupleReservedCount: number;
   };
-  guestCount: number;
+  totalComingPeople: number;
 }) {
   const [state, formAction, pending] = useActionState(updateEventPart, initialState);
   const [duration, setDuration] = useState(part.durationMinutes);
@@ -25,7 +25,7 @@ export function PartForm({
   const [coupleCount, setCoupleCount] = useState(part.coupleReservedCount);
 
   const totalSlots = computeTotalSlots(duration, avgSeconds);
-  const guestQuota = computeGuestQuota(totalSlots, coupleCount, guestCount);
+  const perPersonQuota = computePerPersonQuota(totalSlots, coupleCount, totalComingPeople);
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -81,11 +81,12 @@ export function PartForm({
 
       <div className="rounded-xl bg-gold-50 p-3 text-sm text-ink">
         סה&quot;כ {totalSlots} שירים מתוכננים לחלק הזה. אחרי {coupleCount} שירים שלכם, נשאר{" "}
-        {guestCount === 0 ? (
-          <span>— (עדיין אין אורחים עם לינק)</span>
+        {totalComingPeople === 0 ? (
+          <span>— (עדיין אין אף אחד שמסומן כמגיע)</span>
         ) : (
           <>
-            <strong>{guestQuota}</strong> שירים לכל אחד מ-{guestCount} האורחים.
+            <strong>{perPersonQuota}</strong> שירים לכל איש, מתוך {totalComingPeople} אנשים שמסומנים כמגיעים
+            כרגע.
           </>
         )}
       </div>

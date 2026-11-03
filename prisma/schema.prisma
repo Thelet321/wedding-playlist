@@ -19,11 +19,19 @@ enum EventPartKey {
   PARTY
 }
 
-enum RsvpStatus {
-  PENDING
+enum PersonRole {
+  HEAD
+  MEMBER
+}
+
+enum ComingStatus {
   COMING
-  MAYBE
   NOT_COMING
+}
+
+enum AddedBy {
+  ADMIN
+  HEAD
 }
 
 model AdminUser {
@@ -33,12 +41,21 @@ model AdminUser {
   createdAt    DateTime @default(now())
 }
 
+// Singleton row (fixed id "singleton", see lib/settings.ts) gating the two
+// sequential phases: while open, heads manage who's in their group but
+// nobody picks songs yet; once closed, group membership locks and every
+// COMING person gets their own song-picking link — by then every group's
+// final size is known, so quotas (see lib/songs/quota.ts) are stable.
+model EventSettings {
+  id               String  @id
+  registrationOpen Boolean @default(true)
+}
+
 // One row per part of the wedding (opening / ceremony+dinner / party).
 // durationMinutes + avgSongSeconds + coupleReservedCount are the inputs the
-// couple sets; the per-guest quota (how many songs each guest may pick for
-// this part) is always derived from these plus the current count of guests
-// who RSVPed COMING, never stored directly — see lib/songs/quota.ts and
-// lib/guests.ts's countComingGuests().
+// couple sets; the per-person song quota is derived from these plus the
+// current count of COMING people across all groups, never stored directly —
+// see lib/songs/quota.ts and lib/guests.ts's countComingPeople().
 model EventPart {
   id                  String       @id @default(cuid())
   key                 EventPartKey @unique
@@ -50,37 +67,59 @@ model EventPart {
   picks               SongPick[]
 }
 
-model Guest {
-  id                 String     @id @default(cuid())
-  token              String     @unique
-  name               String
-  phone              String?
-  rsvpStatus         RsvpStatus @default(PENDING)
-  rsvpRespondedAt    DateTime?
-  // When an admin last clicked "send invite/reminder" for this guest — this
-  // is a manual wa.me link (she still presses send herself), so it marks
-  // "a link was opened for them", not confirmed delivery.
-  lastReminderSentAt DateTime?
-  createdAt          DateTime   @default(now())
-  picks              SongPick[]
+// A family, couple, or solo invite — just a container for its people.
+model Group {
+  id         String   @id @default(cuid())
+  // Optional label for the admin table (e.g. "משפחת כהן"). Falls back to
+  // "<head name> +N" in the UI when left empty.
+  familyName String?
+  createdAt  DateTime @default(now())
+  people     Person[]
 }
 
-// A single chosen song, either by a guest (guestId set) or by the couple
-// (guestId null). spotifyTrackId is globally unique across the whole event —
-// once any track is picked once, nobody else (guest or couple) can pick it
-// again for any part. This both drives the "already taken" UI check and is
-// enforced at the DB level so a race between two guests can't double-book
-// the same song.
+// One person in a group. Exactly one per group has role=HEAD — the admin
+// picks them when creating the group, they're the one who gets the RSVP
+// management link (and the only one with a phone number on file, since
+// they're the one contacted directly). Once registration closes, every
+// COMING person (head or member) gets their own token usable as a
+// song-picking link — the head distributes the member links themselves,
+// since the couple never collects phone numbers for members.
+model Person {
+  id                 String       @id @default(cuid())
+  groupId            String
+  group              Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  token              String       @unique
+  name               String
+  phone              String?
+  role               PersonRole
+  comingStatus       ComingStatus @default(COMING)
+  // Who created this row — the admin at group-creation time, or the head
+  // adding someone later from their own page. Surfaced with a highlight in
+  // the admin table so an unplanned addition doesn't go unnoticed.
+  addedBy            AddedBy      @default(ADMIN)
+  // Manual wa.me "send" stamp (head only) — see lib/whatsapp.ts.
+  lastReminderSentAt DateTime?
+  createdAt          DateTime     @default(now())
+  picks              SongPick[]
+
+  @@index([groupId])
+}
+
+// A single chosen song, either by a person (personId set) or by the couple
+// (personId null). spotifyTrackId is globally unique across the whole event
+// — once any track is picked once, nobody else can pick it again for any
+// part. This both drives the "already taken" UI check and is enforced at
+// the DB level so a race between two people can't double-book the same song.
 model SongPick {
   id             String    @id @default(cuid())
   eventPartId    String
   eventPart      EventPart @relation(fields: [eventPartId], references: [id])
-  guestId        String?
+  personId       String?
   // Explicit Cascade, not Prisma's SetNull default for optional relations —
-  // deleting a guest should free their reserved songs for someone else to
+  // deleting a person should free their reserved songs for someone else to
   // pick, not silently relabel them as couple picks (which would also let
   // the couple's reserved-count cap be exceeded without anyone adding a row).
-  guest          Guest?    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  person         Person?   @relation(fields: [personId], references: [id], onDelete: Cascade)
   spotifyTrackId String    @unique
   trackName      String
   artistName     String
@@ -89,5 +128,5 @@ model SongPick {
   createdAt      DateTime  @default(now())
 
   @@index([eventPartId])
-  @@index([guestId])
+  @@index([personId])
 }

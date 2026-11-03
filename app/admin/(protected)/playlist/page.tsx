@@ -15,10 +15,10 @@ export default async function PlaylistPage() {
     orderBy: { order: "asc" },
     include: {
       picks: {
-        include: { guest: true },
-        // Couple picks first (guestId null sorts first), then guest picks in
-        // the order they were chosen.
-        orderBy: [{ guestId: "asc" }, { createdAt: "asc" }],
+        include: { person: true },
+        // Couple picks first (personId null sorts first), then everyone
+        // else's picks in the order they were chosen.
+        orderBy: [{ personId: "asc" }, { createdAt: "asc" }],
       },
     },
   });
@@ -27,7 +27,7 @@ export default async function PlaylistPage() {
     .map((part) => {
       const lines = part.picks.map(
         (pick, i) =>
-          `${i + 1}. ${pick.trackName} — ${pick.artistName} (${formatDuration(pick.durationMs)}) — ${pick.guest?.name ?? "אנחנו"}`,
+          `${i + 1}. ${pick.trackName} — ${pick.artistName} (${formatDuration(pick.durationMs)}) — ${pick.person?.name ?? "אנחנו"}`,
       );
       const totalMs = part.picks.reduce((sum, p) => sum + p.durationMs, 0);
       return [
@@ -66,7 +66,7 @@ export default async function PlaylistPage() {
                   <li key={pick.id}>
                     {pick.trackName} — {pick.artistName}{" "}
                     <span className="text-ink-muted">
-                      ({formatDuration(pick.durationMs)}) · {pick.guest?.name ?? "אנחנו"}
+                      ({formatDuration(pick.durationMs)}) · {pick.person?.name ?? "אנחנו"}
                     </span>
                   </li>
                 ))}

@@ -7,7 +7,7 @@ export const instant = false;
 export default async function PicksPage() {
   const parts = await prisma.eventPart.findMany({
     orderBy: { order: "asc" },
-    include: { picks: { where: { guestId: null } } },
+    include: { picks: { where: { personId: null } } },
   });
 
   return (

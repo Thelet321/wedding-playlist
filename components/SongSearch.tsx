@@ -18,7 +18,9 @@ interface Pick {
   durationMs: number;
 }
 
-type AddResult = { ok: true } | { ok: false; reason: "ALREADY_TAKEN" | "QUOTA_FULL" | "NOT_CONFIRMED" };
+type AddResult =
+  | { ok: true }
+  | { ok: false; reason: "ALREADY_TAKEN" | "QUOTA_FULL" | "NOT_CONFIRMED" | "SONGS_NOT_OPEN_YET" };
 
 function formatDuration(ms: number): string {
   const totalSeconds = Math.round(ms / 1000);
@@ -80,6 +82,8 @@ export function SongSearch({
         setResults((prev) => prev.map((t) => (t.id === track.id ? { ...t, taken: true } : t)));
       } else if (result.reason === "NOT_CONFIRMED") {
         setMessage("צריך לאשר הגעה לפני בחירת שירים.");
+      } else if (result.reason === "SONGS_NOT_OPEN_YET") {
+        setMessage("בחירת השירים עדיין לא נפתחה.");
       } else {
         setMessage("הגעת למכסת השירים שלך לחלק הזה.");
       }
