@@ -5,13 +5,7 @@ import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { SongSearch } from "@/components/SongSearch";
 import { GroupChecklist } from "@/components/GroupChecklist";
-import {
-  addPersonPickAction,
-  removePersonPickAction,
-  setComingStatusAction,
-  removeMemberAction,
-  addMemberAction,
-} from "./actions";
+import { addPersonPickAction, removePersonPickAction, saveChecklistAction } from "./actions";
 
 export const instant = false;
 
@@ -46,12 +40,7 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
 
       {registrationOpen ? (
         isHead ? (
-          <GroupChecklist
-            people={person.group.people}
-            toggleAction={setComingStatusAction.bind(null, person.groupId)}
-            removeAction={removeMemberAction.bind(null, person.groupId)}
-            addMemberAction={addMemberAction.bind(null, person.groupId)}
-          />
+          <GroupChecklist people={person.group.people} saveAction={saveChecklistAction.bind(null, person.groupId)} />
         ) : (
           <div className="rounded-2xl bg-gold-50 p-4 text-center text-sm text-ink-muted">
             ראש המשפחה שלכם מעדכן את רשימת ההגעה. הלינק האישי שלכם לבחירת שירים יהיה פעיל בקרוב — נשלח הודעה
@@ -62,7 +51,9 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
         <>
           {!isComing && (
             <div className="rounded-2xl bg-blush-50 p-4 text-center text-sm text-ink-muted">
-              מצטערים שלא תהיו איתנו, תודה שעניתם! 💛
+              {person.comingStatus === "PENDING"
+                ? "ההרשמה נסגרה ולא התקבלה ממך תשובה בזמן."
+                : "מצטערים שלא תהיו איתנו, תודה שעניתם! 💛"}
             </div>
           )}
 
@@ -107,7 +98,9 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
                     {member.comingStatus === "COMING" ? (
                       <GroupMemberLink token={member.token} />
                     ) : (
-                      <span className="text-ink-muted">לא מגיע/ה</span>
+                      <span className="text-ink-muted">
+                        {member.comingStatus === "PENDING" ? "לא ענה/תה" : "לא מגיע/ה"}
+                      </span>
                     )}
                   </li>
                 ))}

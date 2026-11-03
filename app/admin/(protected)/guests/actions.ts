@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { toLocalIsraeliPhone } from "@/lib/phone";
+import { addAdminMembers, replaceHead, updatePersonPhone, type ReplaceHeadResult } from "@/lib/people";
 import { revalidatePath } from "next/cache";
 
 const addGroupSchema = z.object({
@@ -103,4 +104,49 @@ export async function markReminderSentAction(personId: string): Promise<void> {
   }
   await prisma.person.update({ where: { id: personId }, data: { lastReminderSentAt: new Date() } });
   revalidatePath("/admin/guests");
+}
+
+/** The current head isn't coming — demotes them and promotes another member in their place. */
+export async function replaceHeadAction(groupId: string): Promise<ReplaceHeadResult> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const result = await replaceHead(groupId);
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return result;
+}
+
+/** Adds more member names to an existing group — same as the first-time add, just later. */
+export async function addGroupMembersAction(groupId: string, memberNamesText: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const names = memberNamesText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (names.length === 0) {
+    return { error: "יש להזין לפחות שם אחד" };
+  }
+  await addAdminMembers(groupId, names);
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+export async function updatePersonPhoneAction(personId: string, phone: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const localPhone = toLocalIsraeliPhone(phone);
+  if (!localPhone) {
+    return { error: "מספר טלפון לא תקין" };
+  }
+  await updatePersonPhone(personId, localPhone);
+  revalidatePath("/admin/guests");
+  return {};
 }

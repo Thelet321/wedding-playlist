@@ -1,8 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { addPersonPick, clearPersonPicks, removePick, type AddPickResult } from "@/lib/picks";
-import { addMember, removeMember, setComingStatus } from "@/lib/people";
+import { addPersonPick, removePick, type AddPickResult } from "@/lib/picks";
+import { applyChecklistChanges, type ChecklistChanges } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import type { EventPartKey } from "@/app/generated/prisma/client";
 import type { Track } from "@/lib/songs/types";
@@ -30,76 +30,27 @@ export async function removePersonPickAction(personId: string, spotifyTrackId: s
   if (person) revalidatePath(`/g/${person.token}`);
 }
 
-async function assertHeadOwnsTarget(headGroupId: string, targetPersonId: string): Promise<{ role: "HEAD" | "MEMBER" }> {
-  const target = await prisma.person.findUniqueOrThrow({ where: { id: targetPersonId } });
-  if (target.groupId !== headGroupId) {
-    throw new Error("UNAUTHORIZED");
-  }
-  return target;
-}
-
-/**
- * Toggles whether a specific person in the head's own group is coming.
- * `headGroupId` is bound server-side from the visiting head's own token
- * lookup (see page.tsx) — the client can't forge a different group.
- */
-export async function setComingStatusAction(
-  headGroupId: string,
-  targetPersonId: string,
-  status: "COMING" | "NOT_COMING",
-): Promise<void> {
-  const { registrationOpen } = await getEventSettings();
-  if (!registrationOpen) {
-    throw new Error("REGISTRATION_CLOSED");
-  }
-  await assertHeadOwnsTarget(headGroupId, targetPersonId);
-
-  await setComingStatus(targetPersonId, status);
-  // Only COMING people should hold reserved songs — stepping back to
-  // "not coming" frees them for everyone else.
-  if (status !== "COMING") {
-    await clearPersonPicks(targetPersonId);
-  }
-
-  const head = await prisma.person.findFirstOrThrow({ where: { groupId: headGroupId, role: "HEAD" } });
-  revalidatePath(`/g/${head.token}`);
-}
-
-export async function removeMemberAction(headGroupId: string, targetPersonId: string): Promise<void> {
-  const { registrationOpen } = await getEventSettings();
-  if (!registrationOpen) {
-    throw new Error("REGISTRATION_CLOSED");
-  }
-  const target = await assertHeadOwnsTarget(headGroupId, targetPersonId);
-  if (target.role === "HEAD") {
-    throw new Error("CANNOT_REMOVE_HEAD");
-  }
-  await removeMember(targetPersonId);
-
-  const head = await prisma.person.findFirstOrThrow({ where: { groupId: headGroupId, role: "HEAD" } });
-  revalidatePath(`/g/${head.token}`);
-}
-
-export interface AddMemberState {
+export interface SaveChecklistState {
   error?: string;
 }
 
-export async function addMemberAction(
-  headGroupId: string,
-  _prevState: AddMemberState,
-  formData: FormData,
-): Promise<AddMemberState> {
-  const name = String(formData.get("name") ?? "").trim();
-  if (!name) {
-    return { error: "יש להזין שם" };
-  }
-
+/**
+ * Applies every "who's coming" edit the head made in one request, sent only
+ * when they press the final "done" button — not one round trip per click.
+ * `headGroupId` is bound server-side from the visiting head's own token
+ * lookup (see page.tsx) — the client can't forge a different group.
+ */
+export async function saveChecklistAction(headGroupId: string, changes: ChecklistChanges): Promise<SaveChecklistState> {
   const { registrationOpen } = await getEventSettings();
   if (!registrationOpen) {
-    return { error: "ההרשמה נסגרה — אי אפשר להוסיף עוד." };
+    return { error: "ההרשמה נסגרה — אי אפשר לערוך יותר." };
   }
 
-  await addMember(headGroupId, name);
+  try {
+    await applyChecklistChanges(headGroupId, changes);
+  } catch {
+    return { error: "משהו השתבש, נסו שוב." };
+  }
 
   const head = await prisma.person.findFirstOrThrow({ where: { groupId: headGroupId, role: "HEAD" } });
   revalidatePath(`/g/${head.token}`);

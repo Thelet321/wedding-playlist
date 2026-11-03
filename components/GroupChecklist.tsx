@@ -1,74 +1,129 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState } from "react";
+
+type ComingStatus = "PENDING" | "COMING" | "NOT_COMING";
 
 interface Person {
   id: string;
   name: string;
   role: "HEAD" | "MEMBER";
-  comingStatus: "COMING" | "NOT_COMING";
+  comingStatus: ComingStatus;
 }
 
-interface AddMemberState {
+interface ChecklistChanges {
+  statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" }[];
+  newMemberNames: string[];
+}
+
+interface SaveState {
   error?: string;
 }
 
+let nextTempId = 0;
+
 export function GroupChecklist({
   people: initialPeople,
-  toggleAction,
-  removeAction,
-  addMemberAction,
+  saveAction,
 }: {
   people: Person[];
-  toggleAction: (personId: string, status: "COMING" | "NOT_COMING") => Promise<void>;
-  removeAction: (personId: string) => Promise<void>;
-  addMemberAction: (prevState: AddMemberState, formData: FormData) => Promise<AddMemberState>;
+  saveAction: (changes: ChecklistChanges) => Promise<SaveState>;
 }) {
-  // Tracked locally so a checkbox click reflects instantly — the prop only
-  // updates after the server round-trip + revalidation finishes, and a
-  // controlled checkbox with no local state would otherwise snap back to
-  // its old value until then.
+  // Every edit stays purely local until "סיום ושליחה" — no request per
+  // click, so there's nothing to wait on while editing.
   const [people, setPeople] = useState(initialPeople);
-  const [isPending, startTransition] = useTransition();
-  const [state, formAction, formPending] = useActionState(addMemberAction, {});
+  const [newName, setNewName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
-  function toggle(personId: string, checked: boolean) {
-    const status = checked ? "COMING" : "NOT_COMING";
+  // Only a not-yet-sent addition (this editing session) can be removed —
+  // anything already saved, by the couple or by a head in an earlier
+  // session, can only be toggled to "not coming," never deleted.
+  const originalIds = new Set(initialPeople.map((p) => p.id));
+
+  function setStatus(personId: string, status: "COMING" | "NOT_COMING") {
+    setSaved(false);
     setPeople((prev) => prev.map((p) => (p.id === personId ? { ...p, comingStatus: status } : p)));
-    startTransition(() => toggleAction(personId, status));
   }
 
   function remove(personId: string) {
+    setSaved(false);
     setPeople((prev) => prev.filter((p) => p.id !== personId));
-    startTransition(() => removeAction(personId));
+  }
+
+  function addPerson() {
+    const name = newName.trim();
+    if (!name) return;
+    setSaved(false);
+    setPeople((prev) => [
+      ...prev,
+      { id: `new-${nextTempId++}`, name, role: "MEMBER", comingStatus: "COMING" },
+    ]);
+    setNewName("");
+  }
+
+  async function handleSave() {
+    setError(null);
+    setSaving(true);
+
+    const changes: ChecklistChanges = {
+      statusUpdates: people
+        .filter((p) => originalIds.has(p.id))
+        .filter((p) => {
+          const original = initialPeople.find((o) => o.id === p.id)!;
+          return p.comingStatus !== original.comingStatus && p.comingStatus !== "PENDING";
+        })
+        .map((p) => ({ personId: p.id, status: p.comingStatus as "COMING" | "NOT_COMING" })),
+      newMemberNames: people.filter((p) => !originalIds.has(p.id)).map((p) => p.name),
+    };
+
+    const result = await saveAction(changes);
+    setSaving(false);
+    if (result.error) {
+      setError(result.error);
+    } else {
+      setSaved(true);
+    }
   }
 
   return (
     <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="text-lg font-bold text-ink">מי מגיע?</h2>
-      <p className="text-sm text-ink-muted">כולם מסומנים כ&quot;מגיעים&quot; כברירת מחדל — מסירים סימון למי שלא.</p>
+      <p className="text-sm text-ink-muted">
+        מי שעדיין לא סומן, מסומן &quot;טרם ענה&quot; — לא נספר עד שתבחרו. עורכים הכול, ולוחצים &quot;סיום
+        ושליחה&quot; בסוף.
+      </p>
 
       <ul className="space-y-2">
         {people.map((person) => (
-          <li key={person.id} className="flex items-center gap-3">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={person.comingStatus === "COMING"}
-                disabled={isPending}
-                onChange={(e) => toggle(person.id, e.target.checked)}
-              />
-              <span className="text-ink">
-                {person.name} {person.role === "HEAD" && <span className="text-xs text-ink-muted">(אתם)</span>}
-              </span>
-            </label>
-            {person.role === "MEMBER" && (
+          <li key={person.id} className="flex flex-wrap items-center gap-3">
+            <span className="text-ink">
+              {person.name} {person.role === "HEAD" && <span className="text-xs text-ink-muted">(אתם)</span>}
+            </span>
+            <div className="flex gap-1">
               <button
                 type="button"
-                disabled={isPending}
-                onClick={() => remove(person.id)}
-                className="text-xs text-blush-500 underline disabled:opacity-50"
+                onClick={() => setStatus(person.id, "COMING")}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  person.comingStatus === "COMING" ? "bg-gold-400 text-ink" : "bg-zinc-100 text-ink-muted"
+                }`}
               >
+                מגיע/ה
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatus(person.id, "NOT_COMING")}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  person.comingStatus === "NOT_COMING" ? "bg-blush-300 text-ink" : "bg-zinc-100 text-ink-muted"
+                }`}
+              >
+                לא מגיע/ה
+              </button>
+            </div>
+            {person.comingStatus === "PENDING" && <span className="text-xs text-amber-700">טרם ענה/תה</span>}
+            {!originalIds.has(person.id) && (
+              <button type="button" onClick={() => remove(person.id)} className="text-xs text-blush-500 underline">
                 הסרה
               </button>
             )}
@@ -76,32 +131,42 @@ export function GroupChecklist({
         ))}
       </ul>
 
-      <form
-        action={(formData) => {
-          const name = String(formData.get("name") ?? "").trim();
-          if (name) {
-            setPeople((prev) => [
-              ...prev,
-              { id: `pending-${Date.now()}`, name, role: "MEMBER", comingStatus: "COMING" },
-            ]);
-          }
-          return formAction(formData);
-        }}
-        className="flex items-end gap-3"
-      >
+      <div className="flex items-end gap-3">
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">הוספת עוד מישהו</label>
-          <input name="name" required className="w-48 rounded-xl border border-zinc-200 p-2" />
+          <input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addPerson();
+              }
+            }}
+            className="w-48 rounded-xl border border-zinc-200 p-2"
+          />
         </div>
         <button
-          type="submit"
-          disabled={formPending}
-          className="rounded-full bg-gold-400 px-5 py-2 font-semibold text-ink disabled:opacity-50"
+          type="button"
+          onClick={addPerson}
+          className="rounded-full bg-zinc-100 px-5 py-2 font-semibold text-ink"
         >
-          {formPending ? "מוסיף/ה…" : "הוספה"}
+          הוספה
         </button>
-      </form>
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+      </div>
+
+      <div className="border-t border-gold-100 pt-3">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={handleSave}
+          className="rounded-full bg-gold-400 px-6 py-2.5 font-semibold text-ink disabled:opacity-50"
+        >
+          {saving ? "שולח/ת…" : "סיום ושליחה ✓"}
+        </button>
+        {saved && <p className="mt-2 text-sm text-green-700">נשלח ונשמר ✓</p>}
+        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      </div>
     </div>
   );
 }

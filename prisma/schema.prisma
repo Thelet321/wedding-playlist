@@ -25,6 +25,7 @@ enum PersonRole {
 }
 
 enum ComingStatus {
+  PENDING
   COMING
   NOT_COMING
 }
@@ -92,7 +93,10 @@ model Person {
   name               String
   phone              String?
   role               PersonRole
-  comingStatus       ComingStatus @default(COMING)
+  // Admin-seeded rows (including the head) start PENDING — a guess isn't a
+  // confirmation. Only the head explicitly checking someone off, or adding
+  // someone themselves (see lib/people.ts's addMember), sets COMING.
+  comingStatus       ComingStatus @default(PENDING)
   // Who created this row — the admin at group-creation time, or the head
   // adding someone later from their own page. Surfaced with a highlight in
   // the admin table so an unplanned addition doesn't go unnoticed.
