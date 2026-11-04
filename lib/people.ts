@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
+import { toLocalIsraeliPhone } from "@/lib/phone";
 import type { Prisma } from "@/app/generated/prisma/client";
 
 type DbClient = typeof prisma | Prisma.TransactionClient;
@@ -15,7 +16,10 @@ export async function countComingPeople(client: DbClient = prisma): Promise<numb
 
 export interface ChecklistChanges {
   statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" }[];
-  newMemberNames: string[];
+  // Phone is optional — a head may not know everyone's number, but entering
+  // it lets the admin (or the head themselves later) send that person's own
+  // link via WhatsApp instead of forwarding it manually.
+  newMembers: { name: string; phone: string | null }[];
 }
 
 /**
@@ -41,7 +45,7 @@ export function deriveFamilyName(fullName: string): string | null {
  * keeps the couple's view of "who was ever in this group" intact. The only
  * "undo" a head gets is removing someone they just added in the *current*,
  * unsent edit — which the client handles by simply never including that
- * name in `newMemberNames`, so there's nothing to remove server-side.
+ * name in `newMembers`, so there's nothing to remove server-side.
  */
 export async function applyChecklistChanges(groupId: string, changes: ChecklistChanges): Promise<void> {
   await prisma.$transaction(async (tx) => {
@@ -60,11 +64,14 @@ export async function applyChecklistChanges(groupId: string, changes: ChecklistC
         await tx.songPick.deleteMany({ where: { personId: update.personId } });
       }
     }
-    for (const name of changes.newMemberNames) {
+    for (const member of changes.newMembers) {
       await tx.person.create({
         data: {
           groupId,
-          name,
+          name: member.name,
+          // Silently dropped if it doesn't look like a real number, rather
+          // than failing the whole save over one bad phone.
+          phone: member.phone ? toLocalIsraeliPhone(member.phone) : null,
           token: crypto.randomBytes(12).toString("base64url"),
           role: "MEMBER",
           comingStatus: "COMING",

@@ -11,9 +11,13 @@ interface Person {
   comingStatus: ComingStatus;
 }
 
+interface NewPerson extends Person {
+  phone: string;
+}
+
 interface ChecklistChanges {
   statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" }[];
-  newMemberNames: string[];
+  newMembers: { name: string; phone: string | null }[];
 }
 
 interface SaveState {
@@ -31,8 +35,9 @@ export function GroupChecklist({
 }) {
   // Every edit stays purely local until "סיום ושליחה" — no request per
   // click, so there's nothing to wait on while editing.
-  const [people, setPeople] = useState(initialPeople);
+  const [people, setPeople] = useState<(Person | NewPerson)[]>(initialPeople);
   const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -58,9 +63,10 @@ export function GroupChecklist({
     setSaved(false);
     setPeople((prev) => [
       ...prev,
-      { id: `new-${nextTempId++}`, name, role: "MEMBER", comingStatus: "COMING" },
+      { id: `new-${nextTempId++}`, name, phone: newPhone.trim(), role: "MEMBER", comingStatus: "COMING" },
     ]);
     setNewName("");
+    setNewPhone("");
   }
 
   async function handleSave() {
@@ -75,7 +81,9 @@ export function GroupChecklist({
           return p.comingStatus !== original.comingStatus && p.comingStatus !== "PENDING";
         })
         .map((p) => ({ personId: p.id, status: p.comingStatus as "COMING" | "NOT_COMING" })),
-      newMemberNames: people.filter((p) => !originalIds.has(p.id)).map((p) => p.name),
+      newMembers: people
+        .filter((p): p is NewPerson => !originalIds.has(p.id))
+        .map((p) => ({ name: p.name, phone: p.phone || null })),
     };
 
     const result = await saveAction(changes);
@@ -131,7 +139,7 @@ export function GroupChecklist({
         ))}
       </ul>
 
-      <div className="flex items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">הוספת עוד מישהו</label>
           <input
@@ -143,7 +151,23 @@ export function GroupChecklist({
                 addPerson();
               }
             }}
-            className="w-48 rounded-xl border border-zinc-200 p-2"
+            className="w-40 rounded-xl border border-zinc-200 p-2"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-ink">טלפון (אופציונלי)</label>
+          <input
+            type="tel"
+            value={newPhone}
+            onChange={(e) => setNewPhone(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addPerson();
+              }
+            }}
+            placeholder="050-1234567"
+            className="ltr-field w-36 rounded-xl border border-zinc-200 p-2"
           />
         </div>
         <button

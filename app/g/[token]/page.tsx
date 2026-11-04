@@ -5,6 +5,7 @@ import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { SongSearch } from "@/components/SongSearch";
 import { GroupChecklist } from "@/components/GroupChecklist";
+import { MemberLinksList } from "@/components/MemberLinksList";
 import { addPersonPickAction, removePersonPickAction, saveChecklistAction } from "./actions";
 
 export const instant = false;
@@ -89,30 +90,13 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
             <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
               <h2 className="text-lg font-bold text-ink">הלינקים של שאר בני המשפחה</h2>
               <p className="text-sm text-ink-muted">
-                כל אחד בוחר שירים בעצמו — שלחו לו את הלינק האישי שלו (לדוגמה בוואטסאפ).
+                כל אחד בוחר שירים בעצמו — למי שיש טלפון שמור אפשר לשלוח לו את הלינק ישירות בוואטסאפ.
               </p>
-              <ul className="space-y-1 text-sm">
-                {otherGroupMembers.map((member) => (
-                  <li key={member.id} className="flex items-center gap-2">
-                    <span className="text-ink">{member.name}</span>
-                    {member.comingStatus === "COMING" ? (
-                      <GroupMemberLink token={member.token} />
-                    ) : (
-                      <span className="text-ink-muted">
-                        {member.comingStatus === "PENDING" ? "לא ענה/תה" : "לא מגיע/ה"}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <MemberLinksList members={otherGroupMembers} />
             </div>
           )}
         </>
       )}
     </div>
   );
-}
-
-function GroupMemberLink({ token }: { token: string }) {
-  return <span className="text-ink-muted">/g/{token}</span>;
 }

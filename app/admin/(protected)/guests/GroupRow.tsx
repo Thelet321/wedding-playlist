@@ -41,7 +41,7 @@ export function GroupRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [editingPhone, setEditingPhone] = useState(false);
+  const [editingPhoneFor, setEditingPhoneFor] = useState<string | null>(null);
   const [phoneInput, setPhoneInput] = useState("");
   const [editingMembers, setEditingMembers] = useState(false);
   const [newMemberNames, setNewMemberNames] = useState("");
@@ -71,14 +71,18 @@ export function GroupRow({
     }
   }
 
-  function sendWhatsApp() {
-    const whatsAppPhone = head.phone ? toWhatsAppPhone(head.phone) : null;
+  // Heads get the RSVP-ask/reminder message while registration is open, and
+  // everyone (head or member) gets the "pick your songs" message once it's
+  // closed — a member's link is only ever useful in that second phase.
+  function sendWhatsApp(person: Person) {
+    const whatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
     if (!whatsAppPhone) return;
-    const message = registrationOpen
-      ? buildRsvpMessage(head.name, linkFor(head.token), !!head.lastReminderSentAt)
-      : buildSongsOpenMessage(head.name, linkFor(head.token));
+    const message =
+      registrationOpen && person.role === "HEAD"
+        ? buildRsvpMessage(person.name, linkFor(person.token), !!person.lastReminderSentAt)
+        : buildSongsOpenMessage(person.name, linkFor(person.token));
     window.open(buildWhatsAppUrl(whatsAppPhone, message), "_blank");
-    startTransition(() => markReminderSentAction(head.id));
+    startTransition(() => markReminderSentAction(person.id));
   }
 
   function handleReplaceHead() {
@@ -92,14 +96,14 @@ export function GroupRow({
     });
   }
 
-  function handleSavePhone() {
+  function handleSavePhone(personId: string) {
     startTransition(async () => {
-      const result = await updatePersonPhoneAction(head.id, phoneInput);
+      const result = await updatePersonPhoneAction(personId, phoneInput);
       if (result.error) {
         setActionMessage(result.error);
       } else {
         setActionMessage(null);
-        setEditingPhone(false);
+        setEditingPhoneFor(null);
       }
     });
   }
@@ -134,7 +138,7 @@ export function GroupRow({
           )}
         </td>
         <td className="py-2 pe-3 text-ink-muted">
-          {editingPhone ? (
+          {editingPhoneFor === head.id ? (
             <span className="flex items-center gap-1">
               <input
                 type="tel"
@@ -143,7 +147,7 @@ export function GroupRow({
                 placeholder="050-1234567"
                 className="ltr-field w-28 rounded border border-zinc-200 p-1 text-xs"
               />
-              <button type="button" onClick={handleSavePhone} className="text-xs text-gold-600 underline">
+              <button type="button" onClick={() => handleSavePhone(head.id)} className="text-xs text-gold-600 underline">
                 שמירה
               </button>
             </span>
@@ -152,7 +156,7 @@ export function GroupRow({
               type="button"
               onClick={() => {
                 setPhoneInput(head.phone ?? "");
-                setEditingPhone(true);
+                setEditingPhoneFor(head.id);
               }}
               className="underline decoration-dotted"
             >
@@ -166,7 +170,7 @@ export function GroupRow({
         <td className="py-2 pe-3 text-ink-muted">{totalPicks} שירים נבחרו</td>
         <td className="py-2 pe-3">
           {headWhatsAppPhone && (
-            <button type="button" onClick={sendWhatsApp} className="text-sm text-green-700 underline">
+            <button type="button" onClick={() => sendWhatsApp(head)} className="text-sm text-green-700 underline">
               {registrationOpen ? (head.lastReminderSentAt ? "שליחת תזכורת" : "שליחת הזמנה") : "הודעה לבחירת שירים"} 💬
             </button>
           )}
@@ -195,50 +199,92 @@ export function GroupRow({
         <tr className="border-b border-gold-100 bg-gold-50/50">
           <td colSpan={7} className="px-4 py-2">
             <ul className="space-y-2 text-sm">
-              {[head, ...members].map((person) => (
-                <li key={person.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-ink">{person.name}</span>
-                  {person.role === "HEAD" && <span className="text-xs text-ink-muted">(ראש הקבוצה)</span>}
-                  {person.role === "HEAD" && (
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={handleReplaceHead}
-                      className="text-xs text-blush-500 underline disabled:opacity-50"
-                    >
-                      הסרה
-                    </button>
-                  )}
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[person.comingStatus].className}`}>
-                    {STATUS_BADGE[person.comingStatus].label}
-                  </span>
-                  {person.addedBy === "HEAD" && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">נוסף ע&quot;י המשפחה</span>
-                  )}
-                  {!registrationOpen && person.comingStatus === "COMING" && (
-                    <span className="text-xs text-ink-muted">
-                      {person.pickCount}/{perPersonQuota ?? 0} שירים
+              {[head, ...members].map((person) => {
+                const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
+                return (
+                  <li key={person.id} className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-ink">{person.name}</span>
+                    {person.role === "HEAD" && <span className="text-xs text-ink-muted">(ראש הקבוצה)</span>}
+                    {person.role === "HEAD" && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={handleReplaceHead}
+                        className="text-xs text-blush-500 underline disabled:opacity-50"
+                      >
+                        הסרה
+                      </button>
+                    )}
+                    <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[person.comingStatus].className}`}>
+                      {STATUS_BADGE[person.comingStatus].label}
                     </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => copyLink(person.id, person.token)}
-                    className="text-xs text-gold-600 underline"
-                  >
-                    {copiedId === person.id ? "הועתק ✓" : "העתקת לינק אישי"}
-                  </button>
-                  {person.role === "MEMBER" && (
+                    {person.addedBy === "HEAD" && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">נוסף ע&quot;י המשפחה</span>
+                    )}
+                    {!registrationOpen && person.comingStatus === "COMING" && (
+                      <span className="text-xs text-ink-muted">
+                        {person.pickCount}/{perPersonQuota ?? 0} שירים
+                      </span>
+                    )}
+                    {person.role === "MEMBER" &&
+                      (editingPhoneFor === person.id ? (
+                        <span className="flex items-center gap-1">
+                          <input
+                            type="tel"
+                            value={phoneInput}
+                            onChange={(e) => setPhoneInput(e.target.value)}
+                            placeholder="050-1234567"
+                            className="ltr-field w-28 rounded border border-zinc-200 p-1 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSavePhone(person.id)}
+                            className="text-xs text-gold-600 underline"
+                          >
+                            שמירה
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPhoneInput(person.phone ?? "");
+                            setEditingPhoneFor(person.id);
+                          }}
+                          className="text-xs text-ink-muted underline decoration-dotted"
+                        >
+                          {person.phone ?? "הוספת טלפון"}
+                        </button>
+                      ))}
+                    {personWhatsAppPhone && (!registrationOpen || person.role === "HEAD") && person.comingStatus !== "NOT_COMING" && (
+                      <button
+                        type="button"
+                        onClick={() => sendWhatsApp(person)}
+                        className="text-xs text-green-700 underline"
+                      >
+                        שליחה בוואטסאפ 💬
+                      </button>
+                    )}
                     <button
                       type="button"
-                      disabled={isPending}
-                      onClick={() => startTransition(() => removeMemberAction(person.id))}
-                      className="text-xs text-blush-500 underline disabled:opacity-50"
+                      onClick={() => copyLink(person.id, person.token)}
+                      className="text-xs text-gold-600 underline"
                     >
-                      הסרה
+                      {copiedId === person.id ? "הועתק ✓" : "העתקת לינק אישי"}
                     </button>
-                  )}
-                </li>
-              ))}
+                    {person.role === "MEMBER" && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => startTransition(() => removeMemberAction(person.id))}
+                        className="text-xs text-blush-500 underline disabled:opacity-50"
+                      >
+                        הסרה
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
 
             {editingMembers ? (
