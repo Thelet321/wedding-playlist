@@ -14,6 +14,16 @@ export async function countComingPeople(client: DbClient = prisma): Promise<numb
   return client.person.count({ where: { comingStatus: "COMING" } });
 }
 
+/**
+ * Children are a plain headcount on each Group, not Person rows — they count
+ * toward attendance totals but never toward the song-quota denominator above,
+ * since they never pick songs.
+ */
+export async function countChildren(client: DbClient = prisma): Promise<number> {
+  const result = await client.group.aggregate({ _sum: { childrenCount: true } });
+  return result._sum.childrenCount ?? 0;
+}
+
 export interface ChecklistChanges {
   statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" }[];
   // Phone is optional — a head may not know everyone's number, but entering

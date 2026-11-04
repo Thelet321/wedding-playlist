@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { countComingPeople } from "@/lib/people";
+import { countChildren, countComingPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { RegistrationToggle } from "./RegistrationToggle";
@@ -8,21 +8,23 @@ import { RegistrationToggle } from "./RegistrationToggle";
 export const instant = false;
 
 export default async function AdminDashboard() {
-  const [parts, groupCount, totalPeople, totalComingPeople, { registrationOpen }] = await Promise.all([
+  const [parts, groupCount, totalPeople, totalComingPeople, children, { registrationOpen }] = await Promise.all([
     prisma.eventPart.findMany({ orderBy: { order: "asc" }, include: { picks: true } }),
     prisma.group.count(),
     prisma.person.count(),
     countComingPeople(),
+    countChildren(),
     getEventSettings(),
   ]);
+  const totalComing = totalComingPeople + children;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gold-600">סקירת האירוע</h1>
         <p className="text-ink-muted">
-          סה&quot;כ {groupCount} קבוצות ({totalPeople} אנשים) —{" "}
-          <strong>{totalComingPeople}</strong> מסומנים כמגיעים כרגע
+          {groupCount} קבוצות, {totalPeople} אנשים{children > 0 && ` ו-${children} ילדים`} —{" "}
+          <strong>{totalComing}</strong> מגיעים כרגע
         </p>
       </div>
 

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { countChildren, countComingPeople } from "@/lib/people";
 import { getSession } from "@/lib/auth/session";
 import { logout } from "@/app/admin/login/actions";
 
@@ -24,6 +26,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/admin/login");
   }
 
+  const [totalPeople, totalComingPeople, childrenCount] = await Promise.all([
+    prisma.person.count(),
+    countComingPeople(),
+    countChildren(),
+  ]);
+  // Children are counted toward attendance (not toward the song quota) —
+  // they're always assumed coming once entered, since there's no per-child
+  // RSVP to track.
+  const totalInvited = totalPeople + childrenCount;
+  const totalComing = totalComingPeople + childrenCount;
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-200 bg-white px-4 py-3">
@@ -35,6 +48,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ))}
         </nav>
         <div className="flex items-center gap-3 text-sm text-ink-muted">
+          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים">
+            {totalComing}/{totalInvited} מגיעים
+          </span>
           <span>{session.adminEmail}</span>
           <form action={logout}>
             <button type="submit" className="underline hover:text-gold-600">

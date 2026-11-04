@@ -71,11 +71,16 @@ model EventPart {
 // A family, couple, or solo invite — just a container for its people.
 model Group {
   id         String   @id @default(cuid())
-  // Optional label for the admin table (e.g. "משפחת כהן"). Falls back to
-  // "<head name> +N" in the UI when left empty.
+  // Unused by the current UI (the admin table shows the head's own name
+  // instead) — kept rather than dropped in case a shorter label is wanted
+  // again later.
   familyName String?
-  createdAt  DateTime @default(now())
-  people     Person[]
+  // A plain headcount, not individual Person rows — children are counted as
+  // guests (attendance totals, catering) but never pick songs and never get
+  // their own link, so there's no name, phone or RSVP to track per child.
+  childrenCount Int      @default(0)
+  createdAt     DateTime @default(now())
+  people        Person[]
 }
 
 // One person in a group. Exactly one per group has role=HEAD — the admin

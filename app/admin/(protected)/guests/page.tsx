@@ -68,6 +68,7 @@ export default async function GuestsPage() {
                   key={group.id}
                   group={{
                     id: group.id,
+                    childrenCount: group.childrenCount,
                     people: group.people.map((p) => ({
                       id: p.id,
                       name: p.name,

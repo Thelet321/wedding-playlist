@@ -35,7 +35,7 @@ export function GroupRow({
   registrationOpen,
   perPersonQuota,
 }: {
-  group: { id: string; people: Person[] };
+  group: { id: string; childrenCount: number; people: Person[] };
   registrationOpen: boolean;
   perPersonQuota: number | null;
 }) {
@@ -172,6 +172,7 @@ export function GroupRow({
         </td>
         <td className="py-2 pe-3 text-ink-muted">
           {comingCount}/{group.people.length} מגיעים{pendingCount > 0 && ` · ${pendingCount} טרם ענו`}
+          {group.childrenCount > 0 && ` · ${group.childrenCount} ילדים`}
         </td>
         <td className="py-2 pe-3 text-ink-muted">{totalPicks} שירים נבחרו</td>
         <td className="py-2 pe-3">

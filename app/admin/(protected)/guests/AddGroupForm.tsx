@@ -34,6 +34,16 @@ export function AddGroupForm() {
           className="w-full rounded-xl border border-zinc-200 p-2"
         />
       </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-ink">ילדים</label>
+        <input
+          name="childrenCount"
+          type="number"
+          min={0}
+          placeholder="0"
+          className="w-20 rounded-xl border border-zinc-200 p-2"
+        />
+      </div>
       <button
         type="submit"
         disabled={pending}

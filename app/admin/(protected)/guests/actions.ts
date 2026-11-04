@@ -15,6 +15,8 @@ const addGroupSchema = z.object({
   // One name per line — the couple's own best guess at who else is in this
   // group, seeded up front; the head can add/remove from their own page.
   memberNames: z.string().optional(),
+  // A plain count, not individual people — see Group.childrenCount.
+  childrenCount: z.coerce.number().int().min(0).max(20).optional().default(0),
 });
 
 export interface AddGroupState {
@@ -31,6 +33,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
     headName: formData.get("headName"),
     phone: formData.get("phone"),
     memberNames: formData.get("memberNames"),
+    childrenCount: formData.get("childrenCount"),
   });
   if (!parsed.success) {
     return { error: "יש להזין שם וטלפון לראש המשפחה" };
@@ -49,6 +52,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
   await prisma.group.create({
     data: {
       familyName: deriveFamilyName(parsed.data.headName),
+      childrenCount: parsed.data.childrenCount,
       people: {
         create: [
           {
