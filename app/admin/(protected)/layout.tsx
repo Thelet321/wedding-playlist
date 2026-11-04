@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
-import { countChildren, countComingChildren, countComingPeople } from "@/lib/people";
+import { countChildren, countComingChildren, countComingPeople, countInvitedPeople } from "@/lib/people";
 import { getSession } from "@/lib/auth/session";
 import { logout } from "@/app/admin/login/actions";
 
@@ -26,8 +25,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/admin/login");
   }
 
-  const [totalPeople, totalComingPeople, childrenCount, comingChildren] = await Promise.all([
-    prisma.person.count(),
+  const [totalInvitedPeople, totalComingPeople, childrenCount, comingChildren] = await Promise.all([
+    countInvitedPeople(),
     countComingPeople(),
     countChildren(),
     countComingChildren(),
@@ -35,7 +34,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Every entered child counts toward "invited," but only toward "coming"
   // once their own family has an actual COMING person — a child can't RSVP
   // on their own, so this isn't assumed the moment a number is entered.
-  const totalInvited = totalPeople + childrenCount;
+  // Anyone (adult or child) whose own family explicitly declined drops out
+  // of "invited" too, not just out of "coming" — see countInvitedPeople.
+  const totalInvited = totalInvitedPeople + childrenCount;
   const totalComing = totalComingPeople + comingChildren;
 
   return (

@@ -9,14 +9,22 @@ interface Person {
   name: string;
   role: "HEAD" | "MEMBER";
   comingStatus: ComingStatus;
+  phone: string | null;
 }
 
-interface NewPerson extends Person {
+// The local editing shape keeps phone as a plain string ("" = none) for
+// every row, new or existing, so one input/save path covers both.
+interface EditablePerson {
+  id: string;
+  name: string;
+  role: "HEAD" | "MEMBER";
+  comingStatus: ComingStatus;
   phone: string;
 }
 
 interface ChecklistChanges {
-  statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" }[];
+  statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" | "PENDING" }[];
+  phoneUpdates: { personId: string; phone: string | null }[];
   newMembers: { name: string; phone: string | null }[];
 }
 
@@ -35,7 +43,9 @@ export function GroupChecklist({
 }) {
   // Every edit stays purely local until "סיום ושליחה" — no request per
   // click, so there's nothing to wait on while editing.
-  const [people, setPeople] = useState<(Person | NewPerson)[]>(initialPeople);
+  const [people, setPeople] = useState<EditablePerson[]>(() =>
+    initialPeople.map((p) => ({ ...p, phone: p.phone ?? "" })),
+  );
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [saving, setSaving] = useState(false);
@@ -47,9 +57,14 @@ export function GroupChecklist({
   // session, can only be toggled to "not coming," never deleted.
   const originalIds = new Set(initialPeople.map((p) => p.id));
 
-  function setStatus(personId: string, status: "COMING" | "NOT_COMING") {
+  function setStatus(personId: string, status: ComingStatus) {
     setSaved(false);
     setPeople((prev) => prev.map((p) => (p.id === personId ? { ...p, comingStatus: status } : p)));
+  }
+
+  function setPhone(personId: string, phone: string) {
+    setSaved(false);
+    setPeople((prev) => prev.map((p) => (p.id === personId ? { ...p, phone } : p)));
   }
 
   function remove(personId: string) {
@@ -78,11 +93,18 @@ export function GroupChecklist({
         .filter((p) => originalIds.has(p.id))
         .filter((p) => {
           const original = initialPeople.find((o) => o.id === p.id)!;
-          return p.comingStatus !== original.comingStatus && p.comingStatus !== "PENDING";
+          return p.comingStatus !== original.comingStatus;
         })
-        .map((p) => ({ personId: p.id, status: p.comingStatus as "COMING" | "NOT_COMING" })),
+        .map((p) => ({ personId: p.id, status: p.comingStatus })),
+      phoneUpdates: people
+        .filter((p) => originalIds.has(p.id))
+        .filter((p) => {
+          const original = initialPeople.find((o) => o.id === p.id)!;
+          return (p.phone || null) !== (original.phone ?? null);
+        })
+        .map((p) => ({ personId: p.id, phone: p.phone || null })),
       newMembers: people
-        .filter((p): p is NewPerson => !originalIds.has(p.id))
+        .filter((p) => !originalIds.has(p.id))
         .map((p) => ({ name: p.name, phone: p.phone || null })),
     };
 
@@ -125,8 +147,23 @@ export function GroupChecklist({
               >
                 לא מגיע/ה
               </button>
+              <button
+                type="button"
+                onClick={() => setStatus(person.id, "PENDING")}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  person.comingStatus === "PENDING" ? "bg-amber-200 text-ink" : "bg-zinc-100 text-ink-muted"
+                }`}
+              >
+                לא יודע/ת
+              </button>
             </div>
-            {person.comingStatus === "PENDING" && <span className="text-xs text-amber-700">טרם ענה/תה</span>}
+            <input
+              type="tel"
+              value={person.phone}
+              onChange={(e) => setPhone(person.id, e.target.value)}
+              placeholder="טלפון"
+              className="ltr-field w-32 rounded-xl border border-zinc-200 p-1.5 text-sm"
+            />
             {!originalIds.has(person.id) && (
               <button type="button" onClick={() => remove(person.id)} className="text-xs text-blush-500 underline">
                 הסרה
@@ -152,7 +189,7 @@ export function GroupChecklist({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-ink">טלפון (אופציונלי)</label>
+          <label className="mb-1 block text-sm font-medium text-ink">טלפון</label>
           <input
             type="tel"
             value={newPhone}

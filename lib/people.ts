@@ -15,15 +15,27 @@ export async function countComingPeople(client: DbClient = prisma): Promise<numb
 }
 
 /**
+ * The "invited" side of the attendance total — everyone except people who
+ * explicitly declined. A NOT_COMING person drops out of the headcount
+ * entirely the moment they decline, not just out of the "coming" side.
+ */
+export async function countInvitedPeople(client: DbClient = prisma): Promise<number> {
+  return client.person.count({ where: { comingStatus: { not: "NOT_COMING" } } });
+}
+
+/**
  * Children are a plain headcount on each Group, not Person rows — they count
  * toward attendance totals but never toward the song-quota denominator above,
- * since they never pick songs. This is every child entered, regardless of
- * whether their family has actually confirmed — the "invited" side of the
- * X/Y count, matching how a PENDING adult still counts toward the total.
+ * since they never pick songs. Counted toward "invited" unless every person
+ * in their own group has declined — same drop-out rule as countInvitedPeople,
+ * since a child can't RSVP separately from their family.
  */
 export async function countChildren(client: DbClient = prisma): Promise<number> {
-  const result = await client.group.aggregate({ _sum: { childrenCount: true } });
-  return result._sum.childrenCount ?? 0;
+  const groups = await client.group.findMany({
+    where: { childrenCount: { gt: 0 }, people: { some: { comingStatus: { not: "NOT_COMING" } } } },
+    select: { childrenCount: true },
+  });
+  return groups.reduce((sum, g) => sum + g.childrenCount, 0);
 }
 
 /**
@@ -41,10 +53,14 @@ export async function countComingChildren(client: DbClient = prisma): Promise<nu
 }
 
 export interface ChecklistChanges {
-  statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" }[];
+  // PENDING is included so a head can explicitly reset someone back to
+  // "don't know yet" after having toggled them — not just the untouched
+  // default, but a real "undo" they can reach from the UI.
+  statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" | "PENDING" }[];
   // Phone is optional — a head may not know everyone's number, but entering
   // it lets the admin (or the head themselves later) send that person's own
   // link via WhatsApp instead of forwarding it manually.
+  phoneUpdates: { personId: string; phone: string | null }[];
   newMembers: { name: string; phone: string | null }[];
 }
 
@@ -75,10 +91,12 @@ export function deriveFamilyName(fullName: string): string | null {
  */
 export async function applyChecklistChanges(groupId: string, changes: ChecklistChanges): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    const targetIds = changes.statusUpdates.map((u) => u.personId);
+    const targetIds = Array.from(
+      new Set([...changes.statusUpdates.map((u) => u.personId), ...changes.phoneUpdates.map((u) => u.personId)]),
+    );
     if (targetIds.length > 0) {
       const owned = await tx.person.count({ where: { id: { in: targetIds }, groupId } });
-      if (owned !== new Set(targetIds).size) {
+      if (owned !== targetIds.length) {
         throw new Error("UNAUTHORIZED");
       }
     }
@@ -89,6 +107,12 @@ export async function applyChecklistChanges(groupId: string, changes: ChecklistC
       if (update.status !== "COMING") {
         await tx.songPick.deleteMany({ where: { personId: update.personId } });
       }
+    }
+    for (const update of changes.phoneUpdates) {
+      await tx.person.update({
+        where: { id: update.personId },
+        data: { phone: update.phone ? normalizePhone(update.phone) : null },
+      });
     }
     for (const member of changes.newMembers) {
       await tx.person.create({
