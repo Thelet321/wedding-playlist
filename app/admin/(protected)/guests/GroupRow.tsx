@@ -35,7 +35,7 @@ export function GroupRow({
   registrationOpen,
   perPersonQuota,
 }: {
-  group: { id: string; familyName: string | null; people: Person[] };
+  group: { id: string; people: Person[] };
   registrationOpen: boolean;
   perPersonQuota: number | null;
 }) {
@@ -55,7 +55,9 @@ export function GroupRow({
   const addedByHeadCount = members.filter((m) => m.addedBy === "HEAD").length;
   const totalPicks = group.people.reduce((sum, p) => sum + p.pickCount, 0);
 
-  const groupLabel = group.familyName ?? (comingCount > 1 ? `${head.name} +${comingCount - 1}` : head.name);
+  // The head's own full name, not a derived surname — easiest to recognize
+  // in a table scanned by eye.
+  const groupLabel = head.name;
 
   function linkFor(token: string) {
     return typeof window !== "undefined" ? `${window.location.origin}/g/${token}` : `/g/${token}`;
@@ -203,18 +205,9 @@ export function GroupRow({
                 const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
                 return (
                   <li key={person.id} className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-ink">{person.name}</span>
-                    {person.role === "HEAD" && <span className="text-xs text-ink-muted">(ראש הקבוצה)</span>}
-                    {person.role === "HEAD" && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={handleReplaceHead}
-                        className="text-xs text-blush-500 underline disabled:opacity-50"
-                      >
-                        הסרה
-                      </button>
-                    )}
+                    <span className={`text-ink ${person.role === "HEAD" ? "font-bold" : "font-medium"}`}>
+                      {person.name}
+                    </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[person.comingStatus].className}`}>
                       {STATUS_BADGE[person.comingStatus].label}
                     </span>
@@ -270,18 +263,18 @@ export function GroupRow({
                       onClick={() => copyLink(person.id, person.token)}
                       className="text-xs text-gold-600 underline"
                     >
-                      {copiedId === person.id ? "הועתק ✓" : "העתקת לינק אישי"}
+                      {copiedId === person.id ? "הועתק ✓" : "העתקת לינק"}
                     </button>
-                    {person.role === "MEMBER" && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => startTransition(() => removeMemberAction(person.id))}
-                        className="text-xs text-blush-500 underline disabled:opacity-50"
-                      >
-                        הסרה
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() =>
+                        person.role === "HEAD" ? handleReplaceHead() : startTransition(() => removeMemberAction(person.id))
+                      }
+                      className="text-xs text-blush-500 underline disabled:opacity-50"
+                    >
+                      הסרה
+                    </button>
                   </li>
                 );
               })}
