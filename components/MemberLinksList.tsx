@@ -30,7 +30,7 @@ export function MemberLinksList({ members }: { members: Member[] }) {
           <span className="text-ink">{member.name}</span>
           {member.comingStatus === "COMING" ? (
             member.phone ? (
-              <button type="button" onClick={() => send(member)} className="text-green-700 underline">
+              <button type="button" onClick={() => send(member)} className="text-sage-700 underline">
                 שליחה בוואטסאפ 💬
               </button>
             ) : (

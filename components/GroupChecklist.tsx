@@ -249,7 +249,7 @@ export function GroupChecklist({
         >
           {saving ? "שולח/ת…" : "סיום ושליחה ✓"}
         </button>
-        {saved && <p className="mt-2 text-sm text-green-700">נשלח ונשמר ✓</p>}
+        {saved && <p className="mt-2 text-sm text-sage-700">נשלח ונשמר ✓</p>}
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       </div>
     </div>

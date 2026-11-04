@@ -17,7 +17,7 @@ import { GROUP_LABELS, type GroupLabelKey } from "@/lib/groupLabels";
 
 const STATUS_BADGE: Record<"PENDING" | "COMING" | "NOT_COMING", { label: string; className: string }> = {
   PENDING: { label: "טרם ענה/תה", className: "bg-amber-100 text-amber-700" },
-  COMING: { label: "מגיע/ה", className: "bg-green-100 text-green-700" },
+  COMING: { label: "מגיע/ה", className: "bg-sage-100 text-sage-700" },
   NOT_COMING: { label: "לא מגיע/ה", className: "bg-blush-100 text-blush-600" },
 };
 
@@ -239,7 +239,7 @@ export function GroupRow({
         <td className="py-2 pe-3 text-ink-muted">{totalPicks} שירים נבחרו</td>
         <td className="py-2 pe-3">
           {headWhatsAppPhone && (
-            <button type="button" onClick={() => sendWhatsApp(head)} className="text-sm text-green-700 underline">
+            <button type="button" onClick={() => sendWhatsApp(head)} className="text-sm text-sage-700 underline">
               {registrationOpen ? (head.lastReminderSentAt ? "שליחת תזכורת" : "שליחת הזמנה") : "הודעה לבחירת שירים"} 💬
             </button>
           )}
@@ -338,7 +338,7 @@ export function GroupRow({
                       <button
                         type="button"
                         onClick={() => sendWhatsApp(person)}
-                        className="text-xs text-green-700 underline"
+                        className="text-xs text-sage-700 underline"
                       >
                         שליחה בוואטסאפ 💬
                       </button>

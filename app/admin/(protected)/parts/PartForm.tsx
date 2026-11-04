@@ -92,7 +92,7 @@ export function PartForm({
       </div>
 
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && <p className="text-sm text-green-700">נשמר ✓</p>}
+      {state.success && <p className="text-sm text-sage-700">נשמר ✓</p>}
 
       <button
         type="submit"

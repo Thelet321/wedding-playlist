@@ -1,37 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fdf8f0;
+  /* Desert-boho palette: terracotta/burnt-orange/mustard as the warm
+     primary scale, deep marsala wine as the secondary/accent scale, sage
+     green for "confirmed" states, sand/cream as the page background. */
+  --background: #fbf4e8;
   --foreground: #3c2f2a;
 
-  --color-gold-50: #fdf8f0;
-  --color-gold-100: #f8ecd4;
-  --color-gold-200: #f0dba8;
-  --color-gold-300: #e4c177;
-  --color-gold-400: #d1a24e;
-  --color-gold-500: #b8853a;
-  --color-gold-600: #8f672c;
-  --color-gold-700: #6b4d21;
+  --color-gold-50: #fbf4e8;
+  --color-gold-100: #f3e2c2;
+  --color-gold-200: #e7c98e;
+  --color-gold-300: #d9ad5e;
+  --color-gold-400: #c8923f;
+  --color-gold-500: #b2742f;
+  --color-gold-600: #8f5826;
+  --color-gold-700: #6b401b;
 
-  --color-blush-50: #fdf1f1;
-  --color-blush-100: #fadada;
-  --color-blush-200: #f3b7b8;
-  --color-blush-300: #e78f91;
-  --color-blush-400: #d76669;
-  --color-blush-500: #bb474a;
-  --color-blush-600: #8f3639;
-  --color-blush-700: #682729;
+  --color-blush-50: #f8eeec;
+  --color-blush-100: #edd2cd;
+  --color-blush-200: #dda89f;
+  --color-blush-300: #c97e73;
+  --color-blush-400: #ae5a50;
+  --color-blush-500: #913c47;
+  --color-blush-600: #702e37;
+  --color-blush-700: #4f1f26;
+
+  --color-sage-50: #f1f4ee;
+  --color-sage-100: #e3ead9;
+  --color-sage-200: #c9d6ba;
+  --color-sage-300: #a9bd93;
+  --color-sage-400: #8fa183;
+  --color-sage-500: #738a66;
+  --color-sage-600: #596c4d;
+  --color-sage-700: #425038;
 
   --color-ink: #3c2f2a;
   --color-ink-muted: #8a7a6d;
-  --color-card: #ffffff;
-  --color-cream: #fdf8f0;
+  --color-card: #fffdf9;
+  --color-cream: #fbf4e8;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-heebo);
+  --font-display: var(--font-frank-ruhl);
 
   --color-gold-50: var(--color-gold-50);
   --color-gold-100: var(--color-gold-100);
@@ -51,6 +64,15 @@
   --color-blush-600: var(--color-blush-600);
   --color-blush-700: var(--color-blush-700);
 
+  --color-sage-50: var(--color-sage-50);
+  --color-sage-100: var(--color-sage-100);
+  --color-sage-200: var(--color-sage-200);
+  --color-sage-300: var(--color-sage-300);
+  --color-sage-400: var(--color-sage-400);
+  --color-sage-500: var(--color-sage-500);
+  --color-sage-600: var(--color-sage-600);
+  --color-sage-700: var(--color-sage-700);
+
   --color-ink: var(--color-ink);
   --color-ink-muted: var(--color-ink-muted);
   --color-card: var(--color-card);
@@ -60,6 +82,11 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 /* Phone number inputs read more naturally kept LTR even inside an RTL page. */
