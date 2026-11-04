@@ -7,6 +7,7 @@ import {
   markReminderSentAction,
   removeMemberAction,
   replaceHeadAction,
+  updateGroupChildrenAction,
   updatePersonPhoneAction,
 } from "./actions";
 import { buildRsvpMessage, buildSongsOpenMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -49,6 +50,7 @@ export function GroupRow({
   const [phoneInput, setPhoneInput] = useState("");
   const [editingMembers, setEditingMembers] = useState(false);
   const [newMemberNames, setNewMemberNames] = useState("");
+  const [childrenInput, setChildrenInput] = useState(String(group.childrenCount));
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -131,6 +133,18 @@ export function GroupRow({
     });
   }
 
+  function handleSaveChildren() {
+    const count = Number(childrenInput);
+    startTransition(async () => {
+      const result = await updateGroupChildrenAction(group.id, Number.isFinite(count) ? count : 0);
+      if (result.error) {
+        setActionMessage(result.error);
+      } else {
+        setActionMessage(null);
+      }
+    });
+  }
+
   const headWhatsAppPhone = head.phone ? toWhatsAppPhone(head.phone) : null;
 
   return (
@@ -199,6 +213,7 @@ export function GroupRow({
             type="button"
             onClick={() => {
               setExpanded(true);
+              setChildrenInput(String(group.childrenCount));
               setEditingMembers((v) => !v);
             }}
             className="text-sm text-gold-600 underline"
@@ -305,29 +320,49 @@ export function GroupRow({
             </ul>
 
             {editingMembers && (
-              <div className="mt-3 flex flex-col gap-2">
-                <label className="text-xs font-medium text-ink">שמות נוספים (שורה לכל שם)</label>
-                <textarea
-                  value={newMemberNames}
-                  onChange={(e) => setNewMemberNames(e.target.value)}
-                  rows={3}
-                  className="w-64 rounded-xl border border-zinc-200 p-2 text-sm"
-                />
-                <div className="flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-6">
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-medium text-ink">שמות נוספים (שורה לכל שם)</label>
+                  <textarea
+                    value={newMemberNames}
+                    onChange={(e) => setNewMemberNames(e.target.value)}
+                    rows={3}
+                    className="w-64 rounded-xl border border-zinc-200 p-2 text-sm"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={handleAddMembers}
+                      className="rounded-full bg-gold-400 px-4 py-1.5 text-xs font-semibold text-ink disabled:opacity-50"
+                    >
+                      הוספה
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingMembers(false)}
+                      className="text-xs text-ink-muted underline"
+                    >
+                      ביטול
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-medium text-ink">ילדים</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={childrenInput}
+                    onChange={(e) => setChildrenInput(e.target.value)}
+                    className="w-20 rounded-xl border border-zinc-200 p-2 text-sm"
+                  />
                   <button
                     type="button"
                     disabled={isPending}
-                    onClick={handleAddMembers}
-                    className="rounded-full bg-gold-400 px-4 py-1.5 text-xs font-semibold text-ink disabled:opacity-50"
+                    onClick={handleSaveChildren}
+                    className="self-start rounded-full bg-gold-400 px-4 py-1.5 text-xs font-semibold text-ink disabled:opacity-50"
                   >
-                    הוספה
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingMembers(false)}
-                    className="text-xs text-ink-muted underline"
-                  >
-                    ביטול
+                    שמירה
                   </button>
                 </div>
               </div>

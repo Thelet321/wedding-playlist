@@ -188,3 +188,7 @@ export async function mergeGroups(groupIds: string[], newHeadPersonId: string): 
 export async function updatePersonPhone(personId: string, phone: string | null): Promise<void> {
   await prisma.person.update({ where: { id: personId }, data: { phone } });
 }
+
+export async function updateGroupChildren(groupId: string, childrenCount: number): Promise<void> {
+  await prisma.group.update({ where: { id: groupId }, data: { childrenCount } });
+}

@@ -10,6 +10,7 @@ import {
   deriveFamilyName,
   mergeGroups,
   replaceHead,
+  updateGroupChildren,
   updatePersonPhone,
   type ReplaceHeadResult,
 } from "@/lib/people";
@@ -173,6 +174,20 @@ export async function mergeGroupsAction(groupIds: string[], newHeadPersonId: str
         result.reason === "NEED_TWO_GROUPS" ? "יש לבחור לפחות שתי קבוצות" : "יש לבחור ראש קבוצה מתוך הקבוצות שנבחרו",
     };
   }
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+export async function updateGroupChildrenAction(groupId: string, childrenCount: number): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  if (!Number.isInteger(childrenCount) || childrenCount < 0 || childrenCount > 20) {
+    return { error: "מספר ילדים לא תקין" };
+  }
+  await updateGroupChildren(groupId, childrenCount);
   revalidatePath("/admin");
   revalidatePath("/admin/guests");
   return {};
