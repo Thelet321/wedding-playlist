@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
-import type { Prisma } from "@/app/generated/prisma/client";
+import type { GroupLabel, Prisma } from "@/app/generated/prisma/client";
 
 type DbClient = typeof prisma | Prisma.TransactionClient;
 
@@ -62,6 +62,9 @@ export interface ChecklistChanges {
   // link via WhatsApp instead of forwarding it manually.
   phoneUpdates: { personId: string; phone: string | null }[];
   newMembers: { name: string; phone: string | null }[];
+  // The head's own count of children coming with them — they're the one who
+  // actually knows this, not the admin at group-creation time.
+  childrenCount: number;
 }
 
 /**
@@ -129,6 +132,8 @@ export async function applyChecklistChanges(groupId: string, changes: ChecklistC
         },
       });
     }
+    const childrenCount = Math.min(20, Math.max(0, Math.trunc(changes.childrenCount) || 0));
+    await tx.group.update({ where: { id: groupId }, data: { childrenCount } });
   });
 }
 
@@ -231,4 +236,8 @@ export async function updatePersonPhone(personId: string, phone: string | null):
 
 export async function updateGroupChildren(groupId: string, childrenCount: number): Promise<void> {
   await prisma.group.update({ where: { id: groupId }, data: { childrenCount } });
+}
+
+export async function updateGroupLabel(groupId: string, label: GroupLabel | null): Promise<void> {
+  await prisma.group.update({ where: { id: groupId }, data: { label } });
 }

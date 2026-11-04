@@ -41,7 +41,11 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
 
       {registrationOpen ? (
         isHead ? (
-          <GroupChecklist people={person.group.people} saveAction={saveChecklistAction.bind(null, person.groupId)} />
+          <GroupChecklist
+            people={person.group.people}
+            childrenCount={person.group.childrenCount}
+            saveAction={saveChecklistAction.bind(null, person.groupId)}
+          />
         ) : (
           <div className="rounded-2xl bg-gold-50 p-4 text-center text-sm text-ink-muted">
             ראש המשפחה מעדכן את ההגעה. הלינק שלכם יופעל בקרוב.

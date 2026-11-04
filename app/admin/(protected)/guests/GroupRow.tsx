@@ -8,10 +8,12 @@ import {
   removeMemberAction,
   replaceHeadAction,
   updateGroupChildrenAction,
+  updateGroupLabelAction,
   updatePersonPhoneAction,
 } from "./actions";
 import { buildRsvpMessage, buildSongsOpenMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { toWhatsAppPhone } from "@/lib/phone";
+import { GROUP_LABELS, type GroupLabelKey } from "@/lib/groupLabels";
 
 const STATUS_BADGE: Record<"PENDING" | "COMING" | "NOT_COMING", { label: string; className: string }> = {
   PENDING: { label: "טרם ענה/תה", className: "bg-amber-100 text-amber-700" },
@@ -38,7 +40,7 @@ export function GroupRow({
   selected,
   onToggleSelected,
 }: {
-  group: { id: string; childrenCount: number; people: Person[] };
+  group: { id: string; childrenCount: number; label: GroupLabelKey | null; people: Person[] };
   registrationOpen: boolean;
   perPersonQuota: number | null;
   selected: boolean;
@@ -51,6 +53,7 @@ export function GroupRow({
   const [editingMembers, setEditingMembers] = useState(false);
   const [newMemberNames, setNewMemberNames] = useState("");
   const [childrenInput, setChildrenInput] = useState(String(group.childrenCount));
+  const [editingTag, setEditingTag] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -145,6 +148,18 @@ export function GroupRow({
     });
   }
 
+  function handleSetTag(tag: GroupLabelKey | null) {
+    setEditingTag(false);
+    startTransition(async () => {
+      const result = await updateGroupLabelAction(group.id, tag);
+      if (result.error) {
+        setActionMessage(result.error);
+      } else {
+        setActionMessage(null);
+      }
+    });
+  }
+
   const headWhatsAppPhone = head.phone ? toWhatsAppPhone(head.phone) : null;
 
   return (
@@ -158,6 +173,32 @@ export function GroupRow({
             {expanded ? "▾" : "▸"}
           </button>
           {groupLabel}
+          {editingTag ? (
+            <select
+              autoFocus
+              defaultValue={group.label ?? ""}
+              onChange={(e) => handleSetTag((e.target.value || null) as GroupLabelKey | null)}
+              onBlur={() => setEditingTag(false)}
+              className="ms-1 rounded-full border border-zinc-200 text-xs"
+            >
+              <option value="">ללא</option>
+              {Object.entries(GROUP_LABELS).map(([key, cfg]) => (
+                <option key={key} value={key}>
+                  {cfg.text}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingTag(true)}
+              className={`ms-1 rounded-full px-2 py-0.5 text-xs ${
+                group.label ? GROUP_LABELS[group.label].className : "bg-zinc-100 text-ink-muted"
+              }`}
+            >
+              {group.label ? GROUP_LABELS[group.label].text : "+ תווית"}
+            </button>
+          )}
           {addedByHeadCount > 0 && (
             <span className="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
               {addedByHeadCount} נוספו ע&quot;י המשפחה
@@ -239,6 +280,11 @@ export function GroupRow({
       {expanded && (
         <tr className="border-b border-gold-100 bg-gold-50/50">
           <td colSpan={9} className="px-4 py-2">
+            {group.label && (
+              <span className={`mb-2 inline-block rounded-full px-2 py-0.5 text-xs ${GROUP_LABELS[group.label].className}`}>
+                {GROUP_LABELS[group.label].text}
+              </span>
+            )}
             <ul className="space-y-2 text-sm">
               {[head, ...members].map((person) => {
                 const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;

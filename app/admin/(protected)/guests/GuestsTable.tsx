@@ -3,10 +3,12 @@
 import { useState, useTransition } from "react";
 import { GroupRow, type Person } from "./GroupRow";
 import { mergeGroupsAction } from "./actions";
+import type { GroupLabelKey } from "@/lib/groupLabels";
 
 interface Group {
   id: string;
   childrenCount: number;
+  label: GroupLabelKey | null;
   people: Person[];
 }
 

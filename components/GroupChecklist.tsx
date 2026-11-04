@@ -26,6 +26,7 @@ interface ChecklistChanges {
   statusUpdates: { personId: string; status: "COMING" | "NOT_COMING" | "PENDING" }[];
   phoneUpdates: { personId: string; phone: string | null }[];
   newMembers: { name: string; phone: string | null }[];
+  childrenCount: number;
 }
 
 interface SaveState {
@@ -36,9 +37,11 @@ let nextTempId = 0;
 
 export function GroupChecklist({
   people: initialPeople,
+  childrenCount: initialChildrenCount,
   saveAction,
 }: {
   people: Person[];
+  childrenCount: number;
   saveAction: (changes: ChecklistChanges) => Promise<SaveState>;
 }) {
   // Every edit stays purely local until "סיום ושליחה" — no request per
@@ -48,6 +51,7 @@ export function GroupChecklist({
   );
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
+  const [childrenInput, setChildrenInput] = useState(String(initialChildrenCount));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -86,8 +90,16 @@ export function GroupChecklist({
 
   async function handleSave() {
     setError(null);
+
+    const missingPhone = people.filter((p) => p.comingStatus === "COMING" && !p.phone.trim());
+    if (missingPhone.length > 0) {
+      setError(`צריך טלפון כדי לשלוח לינק אישי ל: ${missingPhone.map((p) => p.name).join(", ")}`);
+      return;
+    }
+
     setSaving(true);
 
+    const childrenCount = Math.max(0, Number(childrenInput) || 0);
     const changes: ChecklistChanges = {
       statusUpdates: people
         .filter((p) => originalIds.has(p.id))
@@ -106,6 +118,7 @@ export function GroupChecklist({
       newMembers: people
         .filter((p) => !originalIds.has(p.id))
         .map((p) => ({ name: p.name, phone: p.phone || null })),
+      childrenCount,
     };
 
     const result = await saveAction(changes);
@@ -211,6 +224,20 @@ export function GroupChecklist({
         >
           הוספה
         </button>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-ink">כמה ילדים מגיעים</label>
+        <input
+          type="number"
+          min={0}
+          value={childrenInput}
+          onChange={(e) => {
+            setSaved(false);
+            setChildrenInput(e.target.value);
+          }}
+          className="w-20 rounded-xl border border-zinc-200 p-2"
+        />
       </div>
 
       <div className="border-t border-gold-100 pt-3">

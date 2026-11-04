@@ -35,6 +35,15 @@ enum AddedBy {
   HEAD
 }
 
+// Which "side" a group belongs to, for a quick visual split in the admin
+// table — purely a display tag, no effect on RSVP/song logic.
+enum GroupLabel {
+  TCHELET_FAMILY
+  YOTAM_FAMILY
+  TCHELET_FRIENDS
+  YOTAM_FRIENDS
+}
+
 model AdminUser {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -78,8 +87,9 @@ model Group {
   // A plain headcount, not individual Person rows — children are counted as
   // guests (attendance totals, catering) but never pick songs and never get
   // their own link, so there's no name, phone or RSVP to track per child.
-  childrenCount Int      @default(0)
-  createdAt     DateTime @default(now())
+  childrenCount Int         @default(0)
+  label         GroupLabel?
+  createdAt     DateTime    @default(now())
   people        Person[]
 }
 
