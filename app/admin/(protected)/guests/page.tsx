@@ -61,6 +61,7 @@ export default async function GuestsPage() {
                 <th className="py-2 pe-3 text-start">בחירות</th>
                 <th className="py-2 pe-3 text-start">הזמנה</th>
                 <th className="py-2 pe-3 text-start">לינק</th>
+                <th className="py-2 pe-3 text-start"></th>
                 <th className="py-2 text-start"></th>
               </tr>
             </thead>

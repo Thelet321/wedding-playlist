@@ -58,6 +58,10 @@ export function GroupRow({
   // The head's own full name, not a derived surname — easiest to recognize
   // in a table scanned by eye.
   const groupLabel = head.name;
+  // Inside the expanded member list everyone else goes by first name only
+  // (that's what gets typed in for them), so the head matches rather than
+  // standing out with a surname — the full name already shows up top.
+  const headFirstName = head.name.trim().split(/\s+/)[0];
 
   function linkFor(token: string) {
     return typeof window !== "undefined" ? `${window.location.origin}/g/${token}` : `/g/${token}`;
@@ -182,6 +186,18 @@ export function GroupRow({
             {copiedId === head.id ? "הועתק ✓" : "העתקת לינק"}
           </button>
         </td>
+        <td className="py-2 pe-3">
+          <button
+            type="button"
+            onClick={() => {
+              setExpanded(true);
+              setEditingMembers((v) => !v);
+            }}
+            className="text-sm text-gold-600 underline"
+          >
+            עריכה
+          </button>
+        </td>
         <td className="py-2">
           <button
             type="button"
@@ -199,14 +215,14 @@ export function GroupRow({
       </tr>
       {expanded && (
         <tr className="border-b border-gold-100 bg-gold-50/50">
-          <td colSpan={7} className="px-4 py-2">
+          <td colSpan={8} className="px-4 py-2">
             <ul className="space-y-2 text-sm">
               {[head, ...members].map((person) => {
                 const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
                 return (
                   <li key={person.id} className="flex flex-wrap items-center gap-2">
                     <span className={`text-ink ${person.role === "HEAD" ? "font-bold" : "font-medium"}`}>
-                      {person.name}
+                      {person.role === "HEAD" ? headFirstName : person.name}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[person.comingStatus].className}`}>
                       {STATUS_BADGE[person.comingStatus].label}
@@ -280,7 +296,7 @@ export function GroupRow({
               })}
             </ul>
 
-            {editingMembers ? (
+            {editingMembers && (
               <div className="mt-3 flex flex-col gap-2">
                 <label className="text-xs font-medium text-ink">שמות נוספים (שורה לכל שם)</label>
                 <textarea
@@ -307,14 +323,6 @@ export function GroupRow({
                   </button>
                 </div>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingMembers(true)}
-                className="mt-3 text-sm text-gold-600 underline"
-              >
-                עריכה — הוספת עוד בני משפחה
-              </button>
             )}
 
             {actionMessage && <p className="mt-2 text-sm text-red-600">{actionMessage}</p>}
