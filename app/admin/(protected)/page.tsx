@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { countChildren, countComingPeople } from "@/lib/people";
+import { countChildren, countComingChildren, countComingPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { RegistrationToggle } from "./RegistrationToggle";
@@ -8,15 +8,17 @@ import { RegistrationToggle } from "./RegistrationToggle";
 export const instant = false;
 
 export default async function AdminDashboard() {
-  const [parts, groupCount, totalPeople, totalComingPeople, children, { registrationOpen }] = await Promise.all([
-    prisma.eventPart.findMany({ orderBy: { order: "asc" }, include: { picks: true } }),
-    prisma.group.count(),
-    prisma.person.count(),
-    countComingPeople(),
-    countChildren(),
-    getEventSettings(),
-  ]);
-  const totalComing = totalComingPeople + children;
+  const [parts, groupCount, totalPeople, totalComingPeople, children, comingChildren, { registrationOpen }] =
+    await Promise.all([
+      prisma.eventPart.findMany({ orderBy: { order: "asc" }, include: { picks: true } }),
+      prisma.group.count(),
+      prisma.person.count(),
+      countComingPeople(),
+      countChildren(),
+      countComingChildren(),
+      getEventSettings(),
+    ]);
+  const totalComing = totalComingPeople + comingChildren;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

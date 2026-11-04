@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { countChildren, countComingPeople } from "@/lib/people";
+import { countChildren, countComingChildren, countComingPeople } from "@/lib/people";
 import { getSession } from "@/lib/auth/session";
 import { logout } from "@/app/admin/login/actions";
 
@@ -26,16 +26,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/admin/login");
   }
 
-  const [totalPeople, totalComingPeople, childrenCount] = await Promise.all([
+  const [totalPeople, totalComingPeople, childrenCount, comingChildren] = await Promise.all([
     prisma.person.count(),
     countComingPeople(),
     countChildren(),
+    countComingChildren(),
   ]);
-  // Children are counted toward attendance (not toward the song quota) —
-  // they're always assumed coming once entered, since there's no per-child
-  // RSVP to track.
+  // Every entered child counts toward "invited," but only toward "coming"
+  // once their own family has an actual COMING person — a child can't RSVP
+  // on their own, so this isn't assumed the moment a number is entered.
   const totalInvited = totalPeople + childrenCount;
-  const totalComing = totalComingPeople + childrenCount;
+  const totalComing = totalComingPeople + comingChildren;
 
   return (
     <div className="flex min-h-screen flex-col">

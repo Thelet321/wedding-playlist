@@ -17,11 +17,27 @@ export async function countComingPeople(client: DbClient = prisma): Promise<numb
 /**
  * Children are a plain headcount on each Group, not Person rows — they count
  * toward attendance totals but never toward the song-quota denominator above,
- * since they never pick songs.
+ * since they never pick songs. This is every child entered, regardless of
+ * whether their family has actually confirmed — the "invited" side of the
+ * X/Y count, matching how a PENDING adult still counts toward the total.
  */
 export async function countChildren(client: DbClient = prisma): Promise<number> {
   const result = await client.group.aggregate({ _sum: { childrenCount: true } });
   return result._sum.childrenCount ?? 0;
+}
+
+/**
+ * Children whose family has actually confirmed — only counted once at least
+ * one person in their own group is COMING, rather than assumed coming the
+ * moment a number is entered. A child can't RSVP on their own, so this rides
+ * on their family's own confirmed status instead of a status of its own.
+ */
+export async function countComingChildren(client: DbClient = prisma): Promise<number> {
+  const groups = await client.group.findMany({
+    where: { childrenCount: { gt: 0 }, people: { some: { comingStatus: "COMING" } } },
+    select: { childrenCount: true },
+  });
+  return groups.reduce((sum, g) => sum + g.childrenCount, 0);
 }
 
 export interface ChecklistChanges {
