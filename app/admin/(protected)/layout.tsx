@@ -49,7 +49,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </nav>
         <div className="flex items-center gap-3 text-sm text-ink-muted">
           <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים">
-            {totalComing}/{totalInvited} מגיעים
+            {totalComing}/{totalInvited}
           </span>
           <span>{session.adminEmail}</span>
           <form action={logout}>
