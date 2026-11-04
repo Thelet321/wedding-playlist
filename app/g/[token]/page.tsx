@@ -44,8 +44,7 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
           <GroupChecklist people={person.group.people} saveAction={saveChecklistAction.bind(null, person.groupId)} />
         ) : (
           <div className="rounded-2xl bg-gold-50 p-4 text-center text-sm text-ink-muted">
-            ראש המשפחה שלכם מעדכן את רשימת ההגעה. הלינק האישי שלכם לבחירת שירים יהיה פעיל בקרוב — נשלח הודעה
-            כשזה קורה.
+            ראש המשפחה מעדכן את ההגעה. הלינק שלכם יופעל בקרוב.
           </div>
         )
       ) : (
@@ -60,7 +59,7 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
 
           {isComing && parts.length > 0 && (
             <>
-              <p className="text-center text-ink-muted">בחרו שירים לחתונה — לכל חלק באירוע יש מכסה.</p>
+              <p className="text-center text-ink-muted">בחרו שירים — לכל חלק יש מכסה.</p>
               {parts.map((part) => {
                 const totalSlots = computeTotalSlots(part.durationMinutes, part.avgSongSeconds);
                 const quota = computePerPersonQuota(totalSlots, part.coupleReservedCount, totalComingPeople);
@@ -89,9 +88,7 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
           {isHead && (
             <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
               <h2 className="text-lg font-bold text-ink">הלינקים של שאר בני המשפחה</h2>
-              <p className="text-sm text-ink-muted">
-                כל אחד בוחר שירים בעצמו — למי שיש טלפון שמור אפשר לשלוח לו את הלינק ישירות בוואטסאפ.
-              </p>
+              <p className="text-sm text-ink-muted">למי שיש טלפון אפשר לשלוח את הלינק בוואטסאפ.</p>
               <MemberLinksList members={otherGroupMembers} />
             </div>
           )}

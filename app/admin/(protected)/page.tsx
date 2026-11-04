@@ -52,13 +52,13 @@ export default async function AdminDashboard() {
 
       <div className="flex flex-wrap gap-3">
         <Link href="/admin/parts" className="rounded-full bg-gold-400 px-5 py-2.5 font-semibold text-ink hover:bg-gold-300">
-          הגדרת זמנים לחלקי האירוע
+          חלקי האירוע
         </Link>
         <Link href="/admin/picks" className="rounded-full bg-blush-300 px-5 py-2.5 font-semibold text-ink hover:bg-blush-200">
           השירים שלנו
         </Link>
         <Link href="/admin/guests" className="rounded-full border border-gold-300 px-5 py-2.5 font-semibold text-ink hover:bg-gold-50">
-          ניהול קבוצות, אישורי הגעה ותזכורות
+          אורחים
         </Link>
         <Link href="/admin/playlist" className="rounded-full border border-gold-300 px-5 py-2.5 font-semibold text-ink hover:bg-gold-50">
           הפלייליסט הסופי

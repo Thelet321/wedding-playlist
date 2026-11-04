@@ -25,9 +25,7 @@ export function RegistrationToggle({ registrationOpen }: { registrationOpen: boo
           שלב נוכחי: {registrationOpen ? "הרשמה פתוחה (אישורי הגעה + הוספת בני משפחה)" : "בחירת שירים פתוחה"}
         </p>
         <p className="text-sm text-ink-muted">
-          {registrationOpen
-            ? "סגרו את ההרשמה שבוע לפני האירוע — אז כולם יוכלו לבחור שירים לפי הקבוצה הסופית."
-            : "ההרשמה סגורה, אפשר לשלוח לאורחים הודעה לבחור שירים."}
+          {registrationOpen ? "מומלץ לסגור שבוע לפני האירוע." : "אפשר לשלוח הודעת בחירת שירים."}
         </p>
       </div>
       <button

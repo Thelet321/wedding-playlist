@@ -98,10 +98,7 @@ export function GroupChecklist({
   return (
     <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="text-lg font-bold text-ink">מי מגיע?</h2>
-      <p className="text-sm text-ink-muted">
-        מי שעדיין לא סומן, מסומן &quot;טרם ענה&quot; — לא נספר עד שתבחרו. עורכים הכול, ולוחצים &quot;סיום
-        ושליחה&quot; בסוף.
-      </p>
+      <p className="text-sm text-ink-muted">בסוף לוחצים &quot;סיום ושליחה&quot;.</p>
 
       <ul className="space-y-2">
         {people.map((person) => (

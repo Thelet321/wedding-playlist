@@ -44,9 +44,7 @@ export default async function PlaylistPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gold-600">הפלייליסט הסופי</h1>
-          <p className="text-ink-muted">
-            מוכן להעלאה ל-Spotify (יוצרים פלייליסט חדש ומחפשים כל שיר), או להעביר ל-DJ.
-          </p>
+          <p className="text-ink-muted">מוכן להעלאה ל-Spotify או ל-DJ.</p>
         </div>
         <CopyButton text={fullText} label="העתקת כל הפלייליסט" />
       </div>

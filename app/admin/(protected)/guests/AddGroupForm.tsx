@@ -27,9 +27,6 @@ export function AddGroupForm() {
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-ink">
-          ניחוש ראשוני של שאר בני הקבוצה (שם אחד בכל שורה, אופציונלי)
-        </label>
         <textarea
           name="memberNames"
           rows={3}

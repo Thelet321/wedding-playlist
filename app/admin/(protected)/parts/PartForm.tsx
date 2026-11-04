@@ -67,7 +67,7 @@ export function PartForm({
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-ink">כמה שירים אנחנו רוצים לבחור בעצמנו</label>
+        <label className="mb-1 block text-sm font-medium text-ink">שירים שלנו</label>
         <input
           name="coupleReservedCount"
           type="number"

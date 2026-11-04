@@ -34,17 +34,14 @@ export default async function GuestsPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gold-600">קבוצות, אישורי הגעה ותזכורות</h1>
-        <p className="text-ink-muted">
-          כל ראש משפחה מקבל לינק אישי לעדכון מי מגיע ומי לא, ולהוספת בני משפחה. תוספות שלא הזנתן בעצמכן
-          מסומנות בצבע.
-        </p>
+        <p className="text-ink-muted">לכל ראש משפחה לינק אישי לעדכון הגעה והוספות.</p>
       </div>
 
       <AddGroupForm />
 
       {addedByHeadTotal > 0 && (
         <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-700">
-          {addedByHeadTotal} אנשים נוספו ע&quot;י ראשי משפחות (לא על ידכן) — לפתוח (▸) שורה בטבלה כדי לראות מי.
+          {addedByHeadTotal} נוספו ע&quot;י ראשי משפחות — לפתוח (▸) שורה לפרטים.
         </div>
       )}
 
