@@ -4,8 +4,15 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
-import { toLocalIsraeliPhone } from "@/lib/phone";
-import { addAdminMembers, deriveFamilyName, replaceHead, updatePersonPhone, type ReplaceHeadResult } from "@/lib/people";
+import { normalizePhone } from "@/lib/phone";
+import {
+  addAdminMembers,
+  deriveFamilyName,
+  mergeGroups,
+  replaceHead,
+  updatePersonPhone,
+  type ReplaceHeadResult,
+} from "@/lib/people";
 import { revalidatePath } from "next/cache";
 
 const addGroupSchema = z.object({
@@ -39,7 +46,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
     return { error: "יש להזין שם וטלפון לראש המשפחה" };
   }
 
-  const localPhone = toLocalIsraeliPhone(parsed.data.phone);
+  const localPhone = normalizePhone(parsed.data.phone);
   if (!localPhone) {
     return { error: "מספר טלפון לא תקין" };
   }
@@ -144,11 +151,29 @@ export async function updatePersonPhoneAction(personId: string, phone: string): 
   if (!session.isAdmin) {
     throw new Error("UNAUTHORIZED");
   }
-  const localPhone = toLocalIsraeliPhone(phone);
+  const localPhone = normalizePhone(phone);
   if (!localPhone) {
     return { error: "מספר טלפון לא תקין" };
   }
   await updatePersonPhone(personId, localPhone);
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+/** Folds several groups into one, under a head picked from among their own heads. */
+export async function mergeGroupsAction(groupIds: string[], newHeadPersonId: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const result = await mergeGroups(groupIds, newHeadPersonId);
+  if (!result.ok) {
+    return {
+      error:
+        result.reason === "NEED_TWO_GROUPS" ? "יש לבחור לפחות שתי קבוצות" : "יש לבחור ראש קבוצה מתוך הקבוצות שנבחרו",
+    };
+  }
+  revalidatePath("/admin");
   revalidatePath("/admin/guests");
   return {};
 }

@@ -3,7 +3,7 @@ import { countComingPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { AddGroupForm } from "./AddGroupForm";
-import { GroupRow } from "./GroupRow";
+import { GuestsTable } from "./GuestsTable";
 
 export const instant = false;
 
@@ -48,46 +48,25 @@ export default async function GuestsPage() {
       {groups.length === 0 ? (
         <p className="text-ink-muted">עדיין לא נוספו קבוצות.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
-          <table className="w-full text-start text-sm">
-            <thead>
-              <tr className="border-b border-gold-200 text-ink-muted">
-                <th className="py-2 pe-3 text-start">קבוצה</th>
-                <th className="py-2 pe-3 text-start">טלפון ראש המשפחה</th>
-                <th className="py-2 pe-3 text-start">הגעה</th>
-                <th className="py-2 pe-3 text-start">בחירות</th>
-                <th className="py-2 pe-3 text-start">הזמנה</th>
-                <th className="py-2 pe-3 text-start">לינק</th>
-                <th className="py-2 pe-3 text-start"></th>
-                <th className="py-2 text-start"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((group) => (
-                <GroupRow
-                  key={group.id}
-                  group={{
-                    id: group.id,
-                    childrenCount: group.childrenCount,
-                    people: group.people.map((p) => ({
-                      id: p.id,
-                      name: p.name,
-                      phone: p.phone,
-                      role: p.role,
-                      comingStatus: p.comingStatus,
-                      addedBy: p.addedBy,
-                      lastReminderSentAt: p.lastReminderSentAt,
-                      token: p.token,
-                      pickCount: p.picks.length,
-                    })),
-                  }}
-                  registrationOpen={registrationOpen}
-                  perPersonQuota={registrationOpen ? null : perPersonQuota}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <GuestsTable
+          groups={groups.map((group) => ({
+            id: group.id,
+            childrenCount: group.childrenCount,
+            people: group.people.map((p) => ({
+              id: p.id,
+              name: p.name,
+              phone: p.phone,
+              role: p.role,
+              comingStatus: p.comingStatus,
+              addedBy: p.addedBy,
+              lastReminderSentAt: p.lastReminderSentAt,
+              token: p.token,
+              pickCount: p.picks.length,
+            })),
+          }))}
+          registrationOpen={registrationOpen}
+          perPersonQuota={registrationOpen ? null : perPersonQuota}
+        />
       )}
     </div>
   );

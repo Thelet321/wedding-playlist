@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
-import { toLocalIsraeliPhone } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 import type { Prisma } from "@/app/generated/prisma/client";
 
 type DbClient = typeof prisma | Prisma.TransactionClient;
@@ -81,7 +81,7 @@ export async function applyChecklistChanges(groupId: string, changes: ChecklistC
           name: member.name,
           // Silently dropped if it doesn't look like a real number, rather
           // than failing the whole save over one bad phone.
-          phone: member.phone ? toLocalIsraeliPhone(member.phone) : null,
+          phone: member.phone ? normalizePhone(member.phone) : null,
           token: crypto.randomBytes(12).toString("base64url"),
           role: "MEMBER",
           comingStatus: "COMING",
@@ -134,6 +134,54 @@ export async function replaceHead(groupId: string): Promise<ReplaceHeadResult> {
     await tx.person.update({ where: { id: nextHead.id }, data: { role: "HEAD" } });
 
     return { ok: true, newHeadId: nextHead.id } as const;
+  });
+}
+
+export type MergeGroupsResult = { ok: true } | { ok: false; reason: "NEED_TWO_GROUPS" | "HEAD_NOT_IN_SELECTION" };
+
+/**
+ * Folds several groups into one — e.g. two families turning out to be one
+ * household. `newHeadPersonId` must be one of the selected groups' existing
+ * heads; that group survives (keeps its id, so its people's tokens/links
+ * never change) and absorbs everyone else, including each other selected
+ * group's children count. Every other selected group's head is demoted to a
+ * plain member rather than removed — they keep their own token, phone and
+ * RSVP status, just no longer the one managing the group.
+ */
+export async function mergeGroups(groupIds: string[], newHeadPersonId: string): Promise<MergeGroupsResult> {
+  const uniqueGroupIds = Array.from(new Set(groupIds));
+  if (uniqueGroupIds.length < 2) {
+    return { ok: false, reason: "NEED_TWO_GROUPS" };
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const newHead = await tx.person.findFirst({
+      where: { id: newHeadPersonId, groupId: { in: uniqueGroupIds }, role: "HEAD" },
+    });
+    if (!newHead) {
+      return { ok: false, reason: "HEAD_NOT_IN_SELECTION" } as const;
+    }
+
+    const targetGroupId = newHead.groupId;
+    const otherGroupIds = uniqueGroupIds.filter((id) => id !== targetGroupId);
+
+    await tx.person.updateMany({
+      where: { groupId: { in: uniqueGroupIds }, role: "HEAD", id: { not: newHeadPersonId } },
+      data: { role: "MEMBER" },
+    });
+    await tx.person.updateMany({
+      where: { groupId: { in: otherGroupIds } },
+      data: { groupId: targetGroupId },
+    });
+
+    const otherGroups = await tx.group.findMany({ where: { id: { in: otherGroupIds } } });
+    const childrenToFold = otherGroups.reduce((sum, g) => sum + g.childrenCount, 0);
+    if (childrenToFold > 0) {
+      await tx.group.update({ where: { id: targetGroupId }, data: { childrenCount: { increment: childrenToFold } } });
+    }
+    await tx.group.deleteMany({ where: { id: { in: otherGroupIds } } });
+
+    return { ok: true } as const;
   });
 }
 

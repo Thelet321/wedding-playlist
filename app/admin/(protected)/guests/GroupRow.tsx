@@ -18,7 +18,7 @@ const STATUS_BADGE: Record<"PENDING" | "COMING" | "NOT_COMING", { label: string;
   NOT_COMING: { label: "לא מגיע/ה", className: "bg-blush-100 text-blush-600" },
 };
 
-interface Person {
+export interface Person {
   id: string;
   name: string;
   phone: string | null;
@@ -34,10 +34,14 @@ export function GroupRow({
   group,
   registrationOpen,
   perPersonQuota,
+  selected,
+  onToggleSelected,
 }: {
   group: { id: string; childrenCount: number; people: Person[] };
   registrationOpen: boolean;
   perPersonQuota: number | null;
+  selected: boolean;
+  onToggleSelected: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -132,6 +136,9 @@ export function GroupRow({
   return (
     <>
       <tr className="border-b border-gold-100">
+        <td className="py-2 pe-3">
+          <input type="checkbox" checked={selected} onChange={onToggleSelected} aria-label={`בחירת ${head.name} למיזוג`} />
+        </td>
         <td className="py-2 pe-3 font-medium text-ink">
           <button type="button" onClick={() => setExpanded((v) => !v)} className="me-1 text-ink-muted" aria-label="הצג/הסתר פרטים">
             {expanded ? "▾" : "▸"}
@@ -216,7 +223,7 @@ export function GroupRow({
       </tr>
       {expanded && (
         <tr className="border-b border-gold-100 bg-gold-50/50">
-          <td colSpan={8} className="px-4 py-2">
+          <td colSpan={9} className="px-4 py-2">
             <ul className="space-y-2 text-sm">
               {[head, ...members].map((person) => {
                 const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
