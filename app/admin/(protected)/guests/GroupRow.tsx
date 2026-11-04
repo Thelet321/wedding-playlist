@@ -82,20 +82,12 @@ export function GroupRow({
   }
 
   function handleReplaceHead() {
-    if (members.length === 0) {
-      alert(`אין בן משפחה אחר לקבוצה של ${head.name} — כדי להסיר, מחקו את כל הקבוצה.`);
-      return;
-    }
-    if (!confirm(`${head.name} יוסר/תוסר כראש/ת הקבוצה ויסומן/תסומן כלא מגיע/ה. בן משפחה אחר יהפוך לראש/ת החדש/ה. להמשיך?`)) {
-      return;
-    }
     startTransition(async () => {
       const result = await replaceHeadAction(group.id);
       if (!result.ok) {
         setActionMessage("אין בן משפחה אחר להפוך לראש — צריך למחוק את כל הקבוצה.");
       } else {
         setActionMessage(null);
-        setExpanded(true);
       }
     });
   }
@@ -214,7 +206,7 @@ export function GroupRow({
                       onClick={handleReplaceHead}
                       className="text-xs text-blush-500 underline disabled:opacity-50"
                     >
-                      לא מגיע/ה — החלפת ראש הקבוצה
+                      הסרה
                     </button>
                   )}
                   <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[person.comingStatus].className}`}>

@@ -19,6 +19,17 @@ export interface ChecklistChanges {
 }
 
 /**
+ * The family name for the admin table's group label, derived from a head's
+ * full name — everything after the first word (e.g. "עמית בן יוסף" ->
+ * "בן יוסף", since Hebrew family names are often two words). Null for a
+ * single-word name, since there's nothing to take.
+ */
+export function deriveFamilyName(fullName: string): string | null {
+  const words = fullName.trim().split(/\s+/);
+  return words.length > 1 ? words.slice(1).join(" ") : null;
+}
+
+/**
  * Applies every edit a head made on their "who's coming" checklist in one
  * transaction, sent only when they press the final "done" button — not one
  * request per click, which felt slow and showed a loading flicker on every
@@ -111,15 +122,4 @@ export async function replaceHead(groupId: string): Promise<ReplaceHeadResult> {
 
 export async function updatePersonPhone(personId: string, phone: string | null): Promise<void> {
   await prisma.person.update({ where: { id: personId }, data: { phone } });
-}
-
-/**
- * Whether a group's head hasn't been nudged recently enough. Pulled out of
- * the admin guests page's render body — React's purity check flags a direct
- * `Date.now()` call inside a component.
- */
-export function needsReminder(head: { lastReminderSentAt: Date | null }, thresholdDays: number): boolean {
-  if (!head.lastReminderSentAt) return true;
-  const cutoff = Date.now() - thresholdDays * 24 * 60 * 60 * 1000;
-  return head.lastReminderSentAt.getTime() < cutoff;
 }

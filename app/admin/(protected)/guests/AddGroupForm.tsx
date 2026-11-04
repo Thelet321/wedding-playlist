@@ -12,8 +12,8 @@ export function AddGroupForm() {
     <form action={formAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-sm font-medium text-ink">שם ראש המשפחה</label>
-          <input name="headName" required className="w-48 rounded-xl border border-zinc-200 p-2" />
+          <label className="mb-1 block text-sm font-medium text-ink">שם מלא של ראש המשפחה</label>
+          <input name="headName" required placeholder="עמית בן יוסף" className="w-48 rounded-xl border border-zinc-200 p-2" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">טלפון ראש המשפחה</label>
@@ -24,10 +24,6 @@ export function AddGroupForm() {
             placeholder="050-1234567"
             className="ltr-field w-40 rounded-xl border border-zinc-200 p-2"
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-ink">שם המשפחה (אופציונלי)</label>
-          <input name="familyName" placeholder="כהן" className="w-32 rounded-xl border border-zinc-200 p-2" />
         </div>
       </div>
       <div>

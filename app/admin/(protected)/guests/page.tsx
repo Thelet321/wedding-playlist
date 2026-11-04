@@ -1,16 +1,11 @@
 import { prisma } from "@/lib/db";
-import { countComingPeople, needsReminder } from "@/lib/people";
+import { countComingPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { AddGroupForm } from "./AddGroupForm";
 import { GroupRow } from "./GroupRow";
 
 export const instant = false;
-
-// How long to wait before a head is surfaced again as needing a nudge.
-// Not exposed as a setting yet; just change this constant if the couple
-// wants a different cadence.
-const REMINDER_THRESHOLD_DAYS = 3;
 
 export default async function GuestsPage() {
   const [groups, parts, totalComingPeople, { registrationOpen }] = await Promise.all([
@@ -34,9 +29,6 @@ export default async function GuestsPage() {
     (sum, g) => sum + g.people.filter((p) => p.addedBy === "HEAD").length,
     0,
   );
-  const needsNudge = groups
-    .map((g) => g.people.find((p) => p.role === "HEAD")!)
-    .filter((head) => needsReminder(head, REMINDER_THRESHOLD_DAYS));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -53,18 +45,6 @@ export default async function GuestsPage() {
       {addedByHeadTotal > 0 && (
         <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-700">
           {addedByHeadTotal} אנשים נוספו ע&quot;י ראשי משפחות (לא על ידכן) — לפתוח (▸) שורה בטבלה כדי לראות מי.
-        </div>
-      )}
-
-      {needsNudge.length > 0 && (
-        <div className="space-y-2 rounded-2xl bg-blush-50 p-4">
-          <h2 className="font-bold text-ink">{needsNudge.length} ראשי משפחה שכדאי לשלוח להם הזמנה/תזכורת</h2>
-          <ul className="space-y-1 text-sm text-ink">
-            {needsNudge.map((head) => (
-              <li key={head.id}>{head.name}</li>
-            ))}
-          </ul>
-          <p className="text-xs text-ink-muted">(כפתור השליחה נמצא בשורה של כל קבוצה בטבלה למטה)</p>
         </div>
       )}
 

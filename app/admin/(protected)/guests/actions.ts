@@ -5,14 +5,13 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { toLocalIsraeliPhone } from "@/lib/phone";
-import { addAdminMembers, replaceHead, updatePersonPhone, type ReplaceHeadResult } from "@/lib/people";
+import { addAdminMembers, deriveFamilyName, replaceHead, updatePersonPhone, type ReplaceHeadResult } from "@/lib/people";
 import { revalidatePath } from "next/cache";
 
 const addGroupSchema = z.object({
   headName: z.string().trim().min(1).max(60),
   // Required — it's the WhatsApp invite number, nothing to send to without it.
   phone: z.string().trim().min(1).max(20),
-  familyName: z.string().trim().max(60).optional(),
   // One name per line — the couple's own best guess at who else is in this
   // group, seeded up front; the head can add/remove from their own page.
   memberNames: z.string().optional(),
@@ -31,7 +30,6 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
   const parsed = addGroupSchema.safeParse({
     headName: formData.get("headName"),
     phone: formData.get("phone"),
-    familyName: formData.get("familyName"),
     memberNames: formData.get("memberNames"),
   });
   if (!parsed.success) {
@@ -50,7 +48,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
 
   await prisma.group.create({
     data: {
-      familyName: parsed.data.familyName || null,
+      familyName: deriveFamilyName(parsed.data.headName),
       people: {
         create: [
           {
