@@ -16,8 +16,8 @@ const frankRuhl = Frank_Ruhl_Libre({
 });
 
 export const metadata: Metadata = {
-  title: "פלייליסט לחתונה",
-  description: "בוחרים שירים לחתונה - אורחים, חתן וכלה, בזמן אחד",
+  title: "תכלת ויותם",
+  description: "החתונה של תכלת ויותם",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
