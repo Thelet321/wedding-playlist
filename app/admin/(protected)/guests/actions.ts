@@ -27,7 +27,7 @@ const addGroupSchema = z.object({
   memberNames: z.string().optional(),
   // A plain count, not individual people — see Group.childrenCount.
   childrenCount: z.coerce.number().int().min(0).max(20).optional().default(0),
-  label: z.enum(Object.keys(GROUP_LABELS) as [GroupLabelKey, ...GroupLabelKey[]]).nullable().optional(),
+  label: z.enum(Object.keys(GROUP_LABELS) as [GroupLabelKey, ...GroupLabelKey[]]),
 });
 
 export interface AddGroupState {
@@ -48,7 +48,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
     label: formData.get("label") || null,
   });
   if (!parsed.success) {
-    return { error: "יש להזין שם וטלפון לראש המשפחה" };
+    return { error: "יש להזין שם וטלפון לראש המשפחה, ולבחור תווית" };
   }
 
   const localPhone = normalizePhone(parsed.data.phone);
@@ -65,7 +65,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
     data: {
       familyName: deriveFamilyName(parsed.data.headName),
       childrenCount: parsed.data.childrenCount,
-      label: parsed.data.label ?? null,
+      label: parsed.data.label,
       people: {
         create: [
           {

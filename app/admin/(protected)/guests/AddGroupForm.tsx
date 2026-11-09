@@ -28,8 +28,10 @@ export function AddGroupForm() {
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">תווית</label>
-          <select name="label" defaultValue="" className="rounded-xl border border-zinc-200 p-2">
-            <option value="">ללא</option>
+          <select name="label" required defaultValue="" className="rounded-xl border border-zinc-200 p-2">
+            <option value="" disabled>
+              בחירה…
+            </option>
             {Object.entries(GROUP_LABELS).map(([key, cfg]) => (
               <option key={key} value={key}>
                 {cfg.text}
