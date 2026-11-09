@@ -26,26 +26,6 @@ export function AddGroupForm() {
             className="ltr-field w-40 rounded-xl border border-zinc-200 p-2"
           />
         </div>
-      </div>
-      <div>
-        <textarea
-          name="memberNames"
-          rows={3}
-          placeholder={"דנה\nאיתי"}
-          className="w-full rounded-xl border border-zinc-200 p-2"
-        />
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-ink">ילדים</label>
-          <input
-            name="childrenCount"
-            type="number"
-            min={0}
-            placeholder="0"
-            className="w-20 rounded-xl border border-zinc-200 p-2"
-          />
-        </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">תווית</label>
           <select name="label" defaultValue="" className="rounded-xl border border-zinc-200 p-2">
@@ -57,6 +37,24 @@ export function AddGroupForm() {
             ))}
           </select>
         </div>
+      </div>
+      <div>
+        <textarea
+          name="memberNames"
+          rows={3}
+          placeholder={"דנה\nאיתי"}
+          className="w-full rounded-xl border border-zinc-200 p-2"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-ink">ילדים</label>
+        <input
+          name="childrenCount"
+          type="number"
+          min={0}
+          placeholder="0"
+          className="w-20 rounded-xl border border-zinc-200 p-2"
+        />
       </div>
       <button
         type="submit"
