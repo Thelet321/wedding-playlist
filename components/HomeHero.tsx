@@ -9,10 +9,11 @@ import { CountdownTimer } from "./CountdownTimer";
 const WEDDING_DATE = new Date("2026-12-01T19:00:00+02:00");
 
 const PHOTO_SLOTS = [
-  { src: "/photos/01-walking.jpg" },
-  { src: "/photos/02-engagement.jpg" },
-  { src: "/photos/03-passage.jpg" },
-  { src: "/photos/04-view.jpg" },
+  // מוזז כלפי מעלה כדי להראות הרבה יותר עננים ומעט מאוד רצפה/אדמה למטה.
+  { src: "/photos/01-walking.jpg", position: "center 15%" },
+  { src: "/photos/07-memorial.jpg", position: "center" },
+  { src: "/photos/03-passage.jpg", position: "center" },
+  { src: "/photos/04-view.jpg", position: "center" },
 ];
 
 interface Section {
@@ -107,7 +108,15 @@ export function HomeHero() {
               activePhoto === i ? "opacity-100" : "opacity-0"
             }`}
           >
-            <Image src={slot.src} alt="" fill priority={i === 0} sizes="60vw" className="object-cover" />
+            <Image
+              src={slot.src}
+              alt=""
+              fill
+              priority={i === 0}
+              sizes="60vw"
+              className="object-cover"
+              style={{ objectPosition: slot.position }}
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           </div>
         ))}
