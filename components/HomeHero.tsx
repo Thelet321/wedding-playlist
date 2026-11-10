@@ -98,9 +98,15 @@ export function HomeHero() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col-reverse lg:flex-row">
-      {/* התמונה — ימין (ראשונה ב-DOM, ובכיוון RTL זה הימין) */}
-      <div className="relative h-[60vh] w-full overflow-hidden lg:sticky lg:top-0 lg:h-screen lg:w-3/5">
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      {/* התמונה: בנייד זה fixed (לא sticky) כי לקופסה שלה עצמה אין "מקום
+          לדבוק" — sticky צריך קונטיינר גבוה מהתוכן שלו כדי שיהיה טעם; עם
+          fixed היא פשוט נשארת למעלה לאורך כל הגלילה. ה-z-index שלה גבוה
+          מהטקסט (לא נמוך!) כי היא צריכה להישאר *מעל* הטקסט שגולל מתחתיה —
+          אחרת הרקע האטום של הטקסט מכסה אותה ברגע שהוא גולל עד לשם. בדסקטופ
+          זה חוזר ל-sticky הרגיל בתוך השורה, ששם יש לה "מקום" לדבוק כי
+          העמודה השנייה גבוהה ממנה. */}
+      <div className="fixed inset-x-0 top-0 z-20 h-[42vh] w-full overflow-hidden lg:sticky lg:inset-auto lg:top-0 lg:h-screen lg:w-3/5">
         {PHOTO_SLOTS.map((slot, i) => (
           <div
             key={i}
@@ -113,28 +119,29 @@ export function HomeHero() {
               alt=""
               fill
               priority={i === 0}
-              sizes="60vw"
+              sizes="(min-width: 1024px) 60vw, 100vw"
               className="object-cover"
               style={{ objectPosition: slot.position }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           </div>
         ))}
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6 text-white">
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-white lg:p-6">
           <span className="text-sm">RSVP</span>
-          <span className="text-lg font-bold">יותם &amp; תכלת</span>
+          <span className="text-base font-bold lg:text-lg">יותם &amp; תכלת</span>
         </div>
       </div>
 
-      {/* הטקסט הגולל — שמאל */}
-      <div className="w-full bg-gold-50 lg:w-2/5">
+      {/* הטקסט הגולל — מתחת לתמונה ה-fixed (z-index נמוך יותר), עם ריפוד
+          עליון בנייד בגובה התמונה כדי שהוא יתחיל בדיוק מתחתיה ולא מוסתר */}
+      <div className="relative z-10 w-full rounded-t-3xl bg-gold-50 pt-[42vh] lg:z-auto lg:w-2/5 lg:rounded-none lg:pt-0">
         {sections.map((section, i) => (
           <section
             key={section.id}
             ref={(el) => {
               sectionRefs.current[i] = el;
             }}
-            className="flex min-h-[80vh] flex-col items-center justify-center px-8 py-12"
+            className="flex min-h-[60vh] flex-col items-center justify-center px-8 py-12 lg:min-h-[80vh]"
           >
             {section.content}
           </section>
