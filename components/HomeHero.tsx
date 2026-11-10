@@ -67,9 +67,11 @@ export function HomeHero() {
         <div className="space-y-3 text-center">
           <h2 className="text-2xl font-bold text-ink">האירוע</h2>
           <p className="text-ink-muted">פרטי המיקום והשעה יתעדכנו כאן בקרוב.</p>
-          <p className="text-sm text-ink-muted">
-            אישור הגעה מתבצע דרך הלינק האישי שנשלח לכם בוואטסאפ — לא צריך לחפש את עצמכם כאן.
-          </p>
+          <p className="text-sm text-ink-muted">קיבלתם לינק בוואטסאפ? זה הדרך הכי מהירה. אם לא —</p>
+          <Link href="/find" className="inline-block text-sm text-gold-600 underline">
+            מציאת הלינק שלי
+          </Link>
+          <br />
           <Link href="/admin" className="inline-block text-sm text-gold-600 underline">
             כניסת ניהול
           </Link>
@@ -127,7 +129,9 @@ export function HomeHero() {
           </div>
         ))}
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-white lg:p-6">
-          <span className="text-sm">RSVP</span>
+          <Link href="/find" className="text-sm underline">
+            RSVP
+          </Link>
           <span className="text-base font-bold lg:text-lg">יותם &amp; תכלת</span>
         </div>
       </div>

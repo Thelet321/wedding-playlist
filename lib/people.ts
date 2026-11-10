@@ -241,3 +241,36 @@ export async function updateGroupChildren(groupId: string, childrenCount: number
 export async function updateGroupLabel(groupId: string, label: GroupLabel | null): Promise<void> {
   await prisma.group.update({ where: { id: groupId }, data: { label } });
 }
+
+function normalizeName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+/**
+ * The public "find my link" self-service flow — a guest types their full
+ * name + phone instead of needing the WhatsApp link forwarded to them.
+ * Matching is deliberately strict (exact name, exact phone) and every
+ * failure returns the same `null` regardless of *why* it failed (no name
+ * match, ambiguous name, wrong phone) — telling a stranger which part was
+ * wrong would let them fish out who's actually on the guest list.
+ *
+ * A person with no phone on file yet gets "claimed" by whoever first
+ * supplies the matching name — their entered phone is saved and the
+ * identity is then locked (any later attempt needs that exact phone).
+ */
+export async function findPersonLink(name: string, phone: string): Promise<string | null> {
+  const targetName = normalizeName(name);
+  const targetPhone = normalizePhone(phone);
+  if (!targetName || !targetPhone) return null;
+
+  const people = await prisma.person.findMany({ select: { id: true, name: true, phone: true, token: true } });
+  const matches = people.filter((p) => normalizeName(p.name) === targetName);
+  if (matches.length !== 1) return null;
+
+  const [person] = matches;
+  if (person.phone === null) {
+    await prisma.person.update({ where: { id: person.id }, data: { phone: targetPhone } });
+    return person.token;
+  }
+  return person.phone === targetPhone ? person.token : null;
+}
