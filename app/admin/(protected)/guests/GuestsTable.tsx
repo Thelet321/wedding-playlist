@@ -11,6 +11,8 @@ interface Group {
   people: Person[];
 }
 
+type SortKey = "name" | "tag" | "coming";
+
 export function GuestsTable({
   groups,
   allTags,
@@ -26,6 +28,31 @@ export function GuestsTable({
   const [newHeadId, setNewHeadId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [search, setSearch] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
+  const [sortBy, setSortBy] = useState<SortKey>("name");
+
+  function headOf(group: Group) {
+    return group.people.find((p) => p.role === "HEAD")!;
+  }
+
+  const visibleGroups = groups
+    .filter((group) => {
+      if (tagFilter && group.tag?.id !== tagFilter) return false;
+      const term = search.trim().toLowerCase();
+      if (!term) return true;
+      return group.people.some(
+        (p) => p.name.toLowerCase().includes(term) || (p.phone ?? "").toLowerCase().includes(term),
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "tag") return (a.tag?.name ?? "").localeCompare(b.tag?.name ?? "", "he");
+      if (sortBy === "coming") {
+        const comingCount = (g: Group) => g.people.filter((p) => p.comingStatus === "COMING").length;
+        return comingCount(b) - comingCount(a);
+      }
+      return headOf(a).name.localeCompare(headOf(b).name, "he");
+    });
 
   function toggle(groupId: string) {
     setSelected((prev) => {
@@ -68,6 +95,40 @@ export function GuestsTable({
 
   return (
     <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="חיפוש לפי שם או טלפון"
+          className="w-56 rounded-xl border border-zinc-200 p-1.5 text-sm"
+        />
+        <select
+          value={tagFilter}
+          onChange={(e) => setTagFilter(e.target.value)}
+          className="rounded-xl border border-zinc-200 p-1.5 text-sm"
+        >
+          <option value="">כל התוויות</option>
+          {allTags.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortKey)}
+          className="rounded-xl border border-zinc-200 p-1.5 text-sm"
+        >
+          <option value="name">מיון לפי שם</option>
+          <option value="tag">מיון לפי תווית</option>
+          <option value="coming">מיון לפי מגיעים</option>
+        </select>
+        {(search || tagFilter) && (
+          <span className="text-sm text-ink-muted">
+            {visibleGroups.length}/{groups.length} קבוצות
+          </span>
+        )}
+      </div>
       {selected.size >= 2 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-gold-50 p-3">
           <span className="text-sm font-medium text-ink">מיזוג {selected.size} קבוצות — ראש הקבוצה המאוחדת:</span>
@@ -119,7 +180,7 @@ export function GuestsTable({
           </tr>
         </thead>
         <tbody>
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <GroupRow
               key={group.id}
               group={group}
