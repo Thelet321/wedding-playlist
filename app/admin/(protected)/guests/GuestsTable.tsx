@@ -1,23 +1,24 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { GroupRow, type Person } from "./GroupRow";
+import { GroupRow, type GroupTag, type Person } from "./GroupRow";
 import { mergeGroupsAction } from "./actions";
-import type { GroupLabelKey } from "@/lib/groupLabels";
 
 interface Group {
   id: string;
   childrenCount: number;
-  label: GroupLabelKey | null;
+  tag: GroupTag | null;
   people: Person[];
 }
 
 export function GuestsTable({
   groups,
+  allTags,
   registrationOpen,
   perPersonQuota,
 }: {
   groups: Group[];
+  allTags: GroupTag[];
   registrationOpen: boolean;
   perPersonQuota: number | null;
 }) {
@@ -130,6 +131,14 @@ export function GuestsTable({
           ))}
         </tbody>
       </table>
+      {/* Shared by every row's tag input (see GroupRow) — an <option> list
+          an <input list="..."> can reference regardless of DOM position,
+          so this only needs to exist once, not once per row. */}
+      <datalist id="group-tag-options">
+        {allTags.map((t) => (
+          <option key={t.id} value={t.name} />
+        ))}
+      </datalist>
     </div>
   );
 }

@@ -8,14 +8,15 @@ import { normalizePhone } from "@/lib/phone";
 import {
   addAdminMembers,
   deriveFamilyName,
+  getOrCreateGroupTag,
   mergeGroups,
+  renameGroupTag,
   replaceHead,
   updateGroupChildren,
-  updateGroupLabel,
+  updateGroupTag,
   updatePersonPhone,
   type ReplaceHeadResult,
 } from "@/lib/people";
-import { GROUP_LABELS, type GroupLabelKey } from "@/lib/groupLabels";
 import { revalidatePath } from "next/cache";
 
 const addGroupSchema = z.object({
@@ -27,7 +28,7 @@ const addGroupSchema = z.object({
   memberNames: z.string().optional(),
   // A plain count, not individual people — see Group.childrenCount.
   childrenCount: z.coerce.number().int().min(0).max(20).optional().default(0),
-  label: z.enum(Object.keys(GROUP_LABELS) as [GroupLabelKey, ...GroupLabelKey[]]),
+  label: z.string().trim().min(1).max(40),
 });
 
 export interface AddGroupState {
@@ -61,11 +62,13 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
     .map((line) => line.trim())
     .filter(Boolean);
 
+  const tag = await getOrCreateGroupTag(parsed.data.label);
+
   await prisma.group.create({
     data: {
       familyName: deriveFamilyName(parsed.data.headName),
       childrenCount: parsed.data.childrenCount,
-      label: parsed.data.label,
+      tagId: tag.id,
       people: {
         create: [
           {
@@ -198,15 +201,49 @@ export async function updateGroupChildrenAction(groupId: string, childrenCount: 
   return {};
 }
 
-export async function updateGroupLabelAction(groupId: string, label: string | null): Promise<{ error?: string }> {
+export async function updateGroupTagAction(groupId: string, tagId: string | null): Promise<{ error?: string }> {
   const session = await getSession();
   if (!session.isAdmin) {
     throw new Error("UNAUTHORIZED");
   }
-  if (label !== null && !(label in GROUP_LABELS)) {
-    return { error: "תווית לא תקינה" };
+  await updateGroupTag(groupId, tagId);
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+/** Creates a new tag (or joins an existing one with the same name) and assigns it to the group in one step. */
+export async function createGroupTagAction(groupId: string, name: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
   }
-  await updateGroupLabel(groupId, label as GroupLabelKey | null);
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return { error: "יש להזין שם לתווית" };
+  }
+  const tag = await getOrCreateGroupTag(trimmed);
+  await updateGroupTag(groupId, tag.id);
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+/** Renames a tag everywhere it's used — tags are shared across groups, not per-group text. */
+export async function renameGroupTagAction(tagId: string, name: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return { error: "יש להזין שם לתווית" };
+  }
+  try {
+    await renameGroupTag(tagId, trimmed);
+  } catch {
+    return { error: "כבר יש תווית בשם הזה" };
+  }
   revalidatePath("/admin");
   revalidatePath("/admin/guests");
   return {};

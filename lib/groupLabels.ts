@@ -1,13 +1,22 @@
-// Shared between the add-group form and the admin table so both agree on
-// the same four options/colors — a group label is purely a display tag, no
-// effect on RSVP or song logic. Each color is otherwise-unused elsewhere in
-// the admin UI (green/amber/blush/gold already mean coming/pending/not-
-// coming/brand) so the four stay visually distinct from status badges too.
-export const GROUP_LABELS = {
-  TCHELET_FAMILY: { text: "משפחת תכלת", className: "bg-sky-100 text-sky-700" },
-  YOTAM_FAMILY: { text: "משפחת יותם", className: "bg-indigo-100 text-indigo-700" },
-  TCHELET_FRIENDS: { text: "חברים של תכלת", className: "bg-teal-100 text-teal-700" },
-  YOTAM_FRIENDS: { text: "חברים של יותם", className: "bg-purple-100 text-purple-700" },
-} as const;
+// A fixed, literal list of badge color classes — Tailwind's build-time
+// scanner needs to see class names written out in source, so a tag's color
+// can't be assembled from a DB value at runtime (e.g. `bg-${x}-100` would
+// never make it into the generated CSS). Each GroupTag instead stores a
+// `colorIndex` into this array, assigned once when the tag is created.
+// Colors are otherwise-unused elsewhere in the admin UI (green/amber/blush/
+// gold already mean coming/pending/not-coming/brand) so tags stay visually
+// distinct from status badges too.
+export const TAG_COLORS = [
+  "bg-sky-100 text-sky-700",
+  "bg-indigo-100 text-indigo-700",
+  "bg-teal-100 text-teal-700",
+  "bg-purple-100 text-purple-700",
+  "bg-rose-100 text-rose-700",
+  "bg-cyan-100 text-cyan-700",
+  "bg-fuchsia-100 text-fuchsia-700",
+  "bg-lime-100 text-lime-700",
+] as const;
 
-export type GroupLabelKey = keyof typeof GROUP_LABELS;
+export function tagColorClass(colorIndex: number): string {
+  return TAG_COLORS[colorIndex % TAG_COLORS.length];
+}

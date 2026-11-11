@@ -2,11 +2,11 @@
 
 import { useActionState } from "react";
 import { addGroup, type AddGroupState } from "./actions";
-import { GROUP_LABELS } from "@/lib/groupLabels";
+import type { GroupTag } from "./GroupRow";
 
 const initialState: AddGroupState = {};
 
-export function AddGroupForm() {
+export function AddGroupForm({ allTags }: { allTags: GroupTag[] }) {
   const [state, formAction, pending] = useActionState(addGroup, initialState);
 
   return (
@@ -28,16 +28,18 @@ export function AddGroupForm() {
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">תווית</label>
-          <select name="label" required defaultValue="" className="rounded-xl border border-zinc-200 p-2">
-            <option value="" disabled>
-              בחירה…
-            </option>
-            {Object.entries(GROUP_LABELS).map(([key, cfg]) => (
-              <option key={key} value={key}>
-                {cfg.text}
-              </option>
+          <input
+            name="label"
+            list="add-group-tag-options"
+            required
+            placeholder="משפחת תכלת"
+            className="w-40 rounded-xl border border-zinc-200 p-2"
+          />
+          <datalist id="add-group-tag-options">
+            {allTags.map((t) => (
+              <option key={t.id} value={t.name} />
             ))}
-          </select>
+          </datalist>
         </div>
       </div>
       <div>

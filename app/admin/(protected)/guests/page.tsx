@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { countComingPeople } from "@/lib/people";
+import { countComingPeople, listGroupTags } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { AddGroupForm } from "./AddGroupForm";
@@ -8,14 +8,15 @@ import { GuestsTable } from "./GuestsTable";
 export const instant = false;
 
 export default async function GuestsPage() {
-  const [groups, parts, totalComingPeople, { registrationOpen }] = await Promise.all([
+  const [groups, parts, totalComingPeople, { registrationOpen }, allTags] = await Promise.all([
     prisma.group.findMany({
       orderBy: { createdAt: "asc" },
-      include: { people: { include: { picks: true }, orderBy: { createdAt: "asc" } } },
+      include: { tag: true, people: { include: { picks: true }, orderBy: { createdAt: "asc" } } },
     }),
     prisma.eventPart.findMany({ orderBy: { order: "asc" } }),
     countComingPeople(),
     getEventSettings(),
+    listGroupTags(),
   ]);
 
   // A single flat per-person quota, summed across every part — displayed
@@ -37,7 +38,7 @@ export default async function GuestsPage() {
         <p className="text-ink-muted">לכל ראש משפחה לינק אישי לעדכון הגעה והוספות.</p>
       </div>
 
-      <AddGroupForm />
+      <AddGroupForm allTags={allTags} />
 
       {addedByHeadTotal > 0 && (
         <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-700">
@@ -52,7 +53,7 @@ export default async function GuestsPage() {
           groups={groups.map((group) => ({
             id: group.id,
             childrenCount: group.childrenCount,
-            label: group.label,
+            tag: group.tag,
             people: group.people.map((p) => ({
               id: p.id,
               name: p.name,
@@ -65,6 +66,7 @@ export default async function GuestsPage() {
               pickCount: p.picks.length,
             })),
           }))}
+          allTags={allTags}
           registrationOpen={registrationOpen}
           perPersonQuota={registrationOpen ? null : perPersonQuota}
         />

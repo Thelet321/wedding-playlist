@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
-import type { GroupLabel, Prisma } from "@/app/generated/prisma/client";
+import type { Prisma } from "@/app/generated/prisma/client";
+import { TAG_COLORS } from "@/lib/groupLabels";
 
 type DbClient = typeof prisma | Prisma.TransactionClient;
 
@@ -238,8 +239,26 @@ export async function updateGroupChildren(groupId: string, childrenCount: number
   await prisma.group.update({ where: { id: groupId }, data: { childrenCount } });
 }
 
-export async function updateGroupLabel(groupId: string, label: GroupLabel | null): Promise<void> {
-  await prisma.group.update({ where: { id: groupId }, data: { label } });
+export async function updateGroupTag(groupId: string, tagId: string | null): Promise<void> {
+  await prisma.group.update({ where: { id: groupId }, data: { tagId } });
+}
+
+export async function listGroupTags(client: DbClient = prisma) {
+  return client.groupTag.findMany({ orderBy: { name: "asc" } });
+}
+
+/** Creates a tag if its name doesn't already exist, or returns the existing one — a head/admin retyping an existing tag name joins it rather than erroring. */
+export async function getOrCreateGroupTag(name: string) {
+  const trimmed = name.trim();
+  const existing = await prisma.groupTag.findUnique({ where: { name: trimmed } });
+  if (existing) return existing;
+
+  const count = await prisma.groupTag.count();
+  return prisma.groupTag.create({ data: { name: trimmed, colorIndex: count % TAG_COLORS.length } });
+}
+
+export async function renameGroupTag(tagId: string, name: string): Promise<void> {
+  await prisma.groupTag.update({ where: { id: tagId }, data: { name: name.trim() } });
 }
 
 function normalizeName(name: string): string {

@@ -3,17 +3,18 @@
 import { useState, useTransition } from "react";
 import {
   addGroupMembersAction,
+  createGroupTagAction,
   deleteGroup,
   markReminderSentAction,
   removeMemberAction,
+  renameGroupTagAction,
   replaceHeadAction,
   updateGroupChildrenAction,
-  updateGroupLabelAction,
   updatePersonPhoneAction,
 } from "./actions";
 import { buildRsvpMessage, buildSongsOpenMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { toWhatsAppPhone } from "@/lib/phone";
-import { GROUP_LABELS, type GroupLabelKey } from "@/lib/groupLabels";
+import { tagColorClass } from "@/lib/groupLabels";
 
 const STATUS_BADGE: Record<"PENDING" | "COMING" | "NOT_COMING", { label: string; className: string }> = {
   PENDING: { label: "טרם ענה/תה", className: "bg-amber-100 text-amber-700" },
@@ -33,6 +34,12 @@ export interface Person {
   pickCount: number;
 }
 
+export interface GroupTag {
+  id: string;
+  name: string;
+  colorIndex: number;
+}
+
 export function GroupRow({
   group,
   registrationOpen,
@@ -40,7 +47,7 @@ export function GroupRow({
   selected,
   onToggleSelected,
 }: {
-  group: { id: string; childrenCount: number; label: GroupLabelKey | null; people: Person[] };
+  group: { id: string; childrenCount: number; tag: GroupTag | null; people: Person[] };
   registrationOpen: boolean;
   perPersonQuota: number | null;
   selected: boolean;
@@ -54,6 +61,9 @@ export function GroupRow({
   const [newMemberNames, setNewMemberNames] = useState("");
   const [childrenInput, setChildrenInput] = useState(String(group.childrenCount));
   const [editingTag, setEditingTag] = useState(false);
+  const [tagInput, setTagInput] = useState("");
+  const [renamingTag, setRenamingTag] = useState(false);
+  const [tagRenameInput, setTagRenameInput] = useState("");
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -148,16 +158,48 @@ export function GroupRow({
     });
   }
 
-  function handleSetTag(tag: GroupLabelKey | null) {
-    setEditingTag(false);
+  function handleSaveTag() {
+    const name = tagInput.trim();
+    if (!name) {
+      setEditingTag(false);
+      return;
+    }
     startTransition(async () => {
-      const result = await updateGroupLabelAction(group.id, tag);
+      const result = await createGroupTagAction(group.id, name);
       if (result.error) {
         setActionMessage(result.error);
       } else {
         setActionMessage(null);
+        setEditingTag(false);
       }
     });
+  }
+
+  function handleRenameTag() {
+    if (!group.tag) return;
+    const name = tagRenameInput.trim();
+    if (!name) {
+      setRenamingTag(false);
+      return;
+    }
+    startTransition(async () => {
+      const result = await renameGroupTagAction(group.tag!.id, name);
+      if (result.error) {
+        setActionMessage(result.error);
+      } else {
+        setActionMessage(null);
+        setRenamingTag(false);
+      }
+    });
+  }
+
+  function onEnterSave(save: () => void) {
+    return (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        save();
+      }
+    };
   }
 
   const headWhatsAppPhone = head.phone ? toWhatsAppPhone(head.phone) : null;
@@ -174,30 +216,56 @@ export function GroupRow({
           </button>
           {groupLabel}
           {editingTag ? (
-            <select
-              autoFocus
-              defaultValue={group.label ?? ""}
-              onChange={(e) => handleSetTag((e.target.value || null) as GroupLabelKey | null)}
-              onBlur={() => setEditingTag(false)}
-              className="ms-1 rounded-full border border-zinc-200 text-xs"
-            >
-              <option value="">ללא</option>
-              {Object.entries(GROUP_LABELS).map(([key, cfg]) => (
-                <option key={key} value={key}>
-                  {cfg.text}
-                </option>
-              ))}
-            </select>
+            <span className="ms-1 inline-flex items-center gap-1">
+              <input
+                autoFocus
+                list="group-tag-options"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={onEnterSave(handleSaveTag)}
+                onBlur={handleSaveTag}
+                placeholder="שם תווית"
+                className="w-28 rounded-full border border-zinc-200 px-2 py-0.5 text-xs"
+              />
+            </span>
           ) : (
             <button
               type="button"
-              onClick={() => setEditingTag(true)}
+              onClick={() => {
+                setTagInput(group.tag?.name ?? "");
+                setEditingTag(true);
+              }}
               className={`ms-1 rounded-full px-2 py-0.5 text-xs ${
-                group.label ? GROUP_LABELS[group.label].className : "bg-zinc-100 text-ink-muted"
+                group.tag ? tagColorClass(group.tag.colorIndex) : "bg-zinc-100 text-ink-muted"
               }`}
             >
-              {group.label ? GROUP_LABELS[group.label].text : "+ תווית"}
+              {group.tag?.name ?? "+ תווית"}
             </button>
+          )}
+          {group.tag && !editingTag && (
+            <button
+              type="button"
+              onClick={() => {
+                setTagRenameInput(group.tag!.name);
+                setRenamingTag(true);
+              }}
+              className="ms-1 text-xs text-ink-muted underline decoration-dotted"
+              title="שינוי שם התווית בכל מקום שהיא מופיעה"
+            >
+              ✎
+            </button>
+          )}
+          {renamingTag && (
+            <span className="ms-1 inline-flex items-center gap-1">
+              <input
+                autoFocus
+                value={tagRenameInput}
+                onChange={(e) => setTagRenameInput(e.target.value)}
+                onKeyDown={onEnterSave(handleRenameTag)}
+                onBlur={handleRenameTag}
+                className="w-28 rounded-full border border-zinc-200 px-2 py-0.5 text-xs"
+              />
+            </span>
           )}
           {addedByHeadCount > 0 && (
             <span className="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
@@ -209,9 +277,11 @@ export function GroupRow({
           {editingPhoneFor === head.id ? (
             <span className="flex items-center gap-1">
               <input
+                autoFocus
                 type="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
+                onKeyDown={onEnterSave(() => handleSavePhone(head.id))}
                 placeholder="050-1234567"
                 className="ltr-field w-28 rounded border border-zinc-200 p-1 text-xs"
               />
@@ -280,9 +350,9 @@ export function GroupRow({
       {expanded && (
         <tr className="border-b border-gold-100 bg-gold-50/50">
           <td colSpan={9} className="px-4 py-2">
-            {group.label && (
-              <span className={`mb-2 inline-block rounded-full px-2 py-0.5 text-xs ${GROUP_LABELS[group.label].className}`}>
-                {GROUP_LABELS[group.label].text}
+            {group.tag && (
+              <span className={`mb-2 inline-block rounded-full px-2 py-0.5 text-xs ${tagColorClass(group.tag.colorIndex)}`}>
+                {group.tag.name}
               </span>
             )}
             <ul className="space-y-2 text-sm">
@@ -308,9 +378,11 @@ export function GroupRow({
                       (editingPhoneFor === person.id ? (
                         <span className="flex items-center gap-1">
                           <input
+                            autoFocus
                             type="tel"
                             value={phoneInput}
                             onChange={(e) => setPhoneInput(e.target.value)}
+                            onKeyDown={onEnterSave(() => handleSavePhone(person.id))}
                             placeholder="050-1234567"
                             className="ltr-field w-28 rounded border border-zinc-200 p-1 text-xs"
                           />
@@ -400,6 +472,7 @@ export function GroupRow({
                     min={0}
                     value={childrenInput}
                     onChange={(e) => setChildrenInput(e.target.value)}
+                    onKeyDown={onEnterSave(handleSaveChildren)}
                     className="w-20 rounded-xl border border-zinc-200 p-2 text-sm"
                   />
                   <button
