@@ -261,6 +261,11 @@ export async function renameGroupTag(tagId: string, name: string): Promise<void>
   await prisma.groupTag.update({ where: { id: tagId }, data: { name: name.trim() } });
 }
 
+/** Deleting a tag doesn't touch the groups that had it — Group.tagId just reverts to null (see the FK's ON DELETE SET NULL). */
+export async function deleteGroupTag(tagId: string): Promise<void> {
+  await prisma.groupTag.delete({ where: { id: tagId } });
+}
+
 function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, " ");
 }

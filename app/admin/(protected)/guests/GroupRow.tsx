@@ -7,9 +7,9 @@ import {
   deleteGroup,
   markReminderSentAction,
   removeMemberAction,
-  renameGroupTagAction,
   replaceHeadAction,
   updateGroupChildrenAction,
+  updateGroupTagAction,
   updatePersonPhoneAction,
 } from "./actions";
 import { buildRsvpMessage, buildSongsOpenMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -40,14 +40,18 @@ export interface GroupTag {
   colorIndex: number;
 }
 
+const NEW_TAG_VALUE = "__new__";
+
 export function GroupRow({
   group,
+  allTags,
   registrationOpen,
   perPersonQuota,
   selected,
   onToggleSelected,
 }: {
   group: { id: string; childrenCount: number; tag: GroupTag | null; people: Person[] };
+  allTags: GroupTag[];
   registrationOpen: boolean;
   perPersonQuota: number | null;
   selected: boolean;
@@ -60,10 +64,9 @@ export function GroupRow({
   const [editingMembers, setEditingMembers] = useState(false);
   const [newMemberNames, setNewMemberNames] = useState("");
   const [childrenInput, setChildrenInput] = useState(String(group.childrenCount));
-  const [editingTag, setEditingTag] = useState(false);
-  const [tagInput, setTagInput] = useState("");
-  const [renamingTag, setRenamingTag] = useState(false);
-  const [tagRenameInput, setTagRenameInput] = useState("");
+  const [creatingTag, setCreatingTag] = useState(false);
+  const [newTagInput, setNewTagInput] = useState("");
+  const [tagError, setTagError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -158,37 +161,32 @@ export function GroupRow({
     });
   }
 
-  function handleSaveTag() {
-    const name = tagInput.trim();
+  function handleSelectTag(value: string) {
+    if (value === NEW_TAG_VALUE) {
+      setNewTagInput("");
+      setCreatingTag(true);
+      return;
+    }
+    setTagError(null);
+    startTransition(async () => {
+      const result = await updateGroupTagAction(group.id, value || null);
+      if (result.error) setTagError(result.error);
+    });
+  }
+
+  function handleCreateTag() {
+    const name = newTagInput.trim();
     if (!name) {
-      setEditingTag(false);
+      setCreatingTag(false);
       return;
     }
     startTransition(async () => {
       const result = await createGroupTagAction(group.id, name);
       if (result.error) {
-        setActionMessage(result.error);
+        setTagError(result.error);
       } else {
-        setActionMessage(null);
-        setEditingTag(false);
-      }
-    });
-  }
-
-  function handleRenameTag() {
-    if (!group.tag) return;
-    const name = tagRenameInput.trim();
-    if (!name) {
-      setRenamingTag(false);
-      return;
-    }
-    startTransition(async () => {
-      const result = await renameGroupTagAction(group.tag!.id, name);
-      if (result.error) {
-        setActionMessage(result.error);
-      } else {
-        setActionMessage(null);
-        setRenamingTag(false);
+        setTagError(null);
+        setCreatingTag(false);
       }
     });
   }
@@ -215,58 +213,34 @@ export function GroupRow({
             {expanded ? "▾" : "▸"}
           </button>
           {groupLabel}
-          {editingTag ? (
-            <span className="ms-1 inline-flex items-center gap-1">
-              <input
-                autoFocus
-                list="group-tag-options"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={onEnterSave(handleSaveTag)}
-                onBlur={handleSaveTag}
-                placeholder="שם תווית"
-                className="w-28 rounded-full border border-zinc-200 px-2 py-0.5 text-xs"
-              />
-            </span>
+          {creatingTag ? (
+            <input
+              autoFocus
+              value={newTagInput}
+              onChange={(e) => setNewTagInput(e.target.value)}
+              onKeyDown={onEnterSave(handleCreateTag)}
+              onBlur={handleCreateTag}
+              placeholder="שם תווית חדשה"
+              className="ms-1 w-28 rounded-full border border-zinc-200 px-2 py-0.5 text-xs"
+            />
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setTagInput(group.tag?.name ?? "");
-                setEditingTag(true);
-              }}
-              className={`ms-1 rounded-full px-2 py-0.5 text-xs ${
+            <select
+              value={group.tag?.id ?? ""}
+              onChange={(e) => handleSelectTag(e.target.value)}
+              className={`ms-1 rounded-full border-0 px-2 py-0.5 text-xs ${
                 group.tag ? tagColorClass(group.tag.colorIndex) : "bg-zinc-100 text-ink-muted"
               }`}
             >
-              {group.tag?.name ?? "+ תווית"}
-            </button>
+              <option value="">ללא תווית</option>
+              {allTags.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+              <option value={NEW_TAG_VALUE}>+ תווית חדשה…</option>
+            </select>
           )}
-          {group.tag && !editingTag && (
-            <button
-              type="button"
-              onClick={() => {
-                setTagRenameInput(group.tag!.name);
-                setRenamingTag(true);
-              }}
-              className="ms-1 text-xs text-ink-muted underline decoration-dotted"
-              title="שינוי שם התווית בכל מקום שהיא מופיעה"
-            >
-              ✎
-            </button>
-          )}
-          {renamingTag && (
-            <span className="ms-1 inline-flex items-center gap-1">
-              <input
-                autoFocus
-                value={tagRenameInput}
-                onChange={(e) => setTagRenameInput(e.target.value)}
-                onKeyDown={onEnterSave(handleRenameTag)}
-                onBlur={handleRenameTag}
-                className="w-28 rounded-full border border-zinc-200 px-2 py-0.5 text-xs"
-              />
-            </span>
-          )}
+          {tagError && <span className="ms-1 text-xs text-red-600">{tagError}</span>}
           {addedByHeadCount > 0 && (
             <span className="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
               {addedByHeadCount} נוספו ע&quot;י המשפחה

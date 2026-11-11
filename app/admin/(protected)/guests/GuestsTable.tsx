@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { GroupRow, type GroupTag, type Person } from "./GroupRow";
+import { TagManager } from "./TagManager";
 import { mergeGroupsAction } from "./actions";
 
 interface Group {
@@ -97,6 +98,7 @@ export function GuestsTable({
 
   return (
     <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+      <TagManager tags={allTags} />
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <input
           value={search}
@@ -194,6 +196,7 @@ export function GuestsTable({
             <GroupRow
               key={group.id}
               group={group}
+              allTags={allTags}
               registrationOpen={registrationOpen}
               perPersonQuota={perPersonQuota}
               selected={selected.has(group.id)}
@@ -202,14 +205,6 @@ export function GuestsTable({
           ))}
         </tbody>
       </table>
-      {/* Shared by every row's tag input (see GroupRow) — an <option> list
-          an <input list="..."> can reference regardless of DOM position,
-          so this only needs to exist once, not once per row. */}
-      <datalist id="group-tag-options">
-        {allTags.map((t) => (
-          <option key={t.id} value={t.name} />
-        ))}
-      </datalist>
     </div>
   );
 }

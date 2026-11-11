@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth/session";
 import { normalizePhone } from "@/lib/phone";
 import {
   addAdminMembers,
+  deleteGroupTag,
   deriveFamilyName,
   getOrCreateGroupTag,
   mergeGroups,
@@ -244,6 +245,34 @@ export async function renameGroupTagAction(tagId: string, name: string): Promise
   } catch {
     return { error: "כבר יש תווית בשם הזה" };
   }
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+/** Adds a new tag to the pool without assigning it to any group — for setting up tags ahead of time. */
+export async function createStandaloneTagAction(name: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return { error: "יש להזין שם לתווית" };
+  }
+  await getOrCreateGroupTag(trimmed);
+  revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+/** Deleting a tag never deletes a group — any group that had it just reverts to "no tag". */
+export async function deleteGroupTagAction(tagId: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  await deleteGroupTag(tagId);
   revalidatePath("/admin");
   revalidatePath("/admin/guests");
   return {};
