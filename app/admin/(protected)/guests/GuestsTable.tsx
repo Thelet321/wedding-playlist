@@ -69,6 +69,8 @@ export function GuestsTable({
   }
 
   const selectedGroups = groups.filter((g) => selected.has(g.id));
+  const selectedPeopleCount = selectedGroups.reduce((sum, g) => sum + g.people.length, 0);
+  const selectedChildrenCount = selectedGroups.reduce((sum, g) => sum + g.childrenCount, 0);
   // The new head can only be one of the selected groups' own heads — not an
   // arbitrary member — so whoever ends up in charge already had a link and
   // phone on file.
@@ -129,29 +131,37 @@ export function GuestsTable({
           </span>
         )}
       </div>
-      {selected.size >= 2 && (
+      {selected.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-gold-50 p-3">
-          <span className="text-sm font-medium text-ink">מיזוג {selected.size} קבוצות — ראש הקבוצה המאוחדת:</span>
-          <select
-            value={newHeadId}
-            onChange={(e) => setNewHeadId(e.target.value)}
-            className="rounded-xl border border-zinc-200 p-1.5 text-sm"
-          >
-            <option value="">בחירה…</option>
-            {candidateHeads.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={handleMerge}
-            className="rounded-full bg-gold-400 px-4 py-1.5 text-sm font-semibold text-ink disabled:opacity-50"
-          >
-            מיזוג
-          </button>
+          <span className="text-sm font-medium text-ink">
+            {selected.size} קבוצות נבחרו · {selectedPeopleCount} אנשים
+            {selectedChildrenCount > 0 && ` · ${selectedChildrenCount} ילדים`}
+          </span>
+          {selected.size >= 2 && (
+            <>
+              <span className="text-sm text-ink-muted">מיזוג לקבוצה אחת — ראש הקבוצה המאוחדת:</span>
+              <select
+                value={newHeadId}
+                onChange={(e) => setNewHeadId(e.target.value)}
+                className="rounded-xl border border-zinc-200 p-1.5 text-sm"
+              >
+                <option value="">בחירה…</option>
+                {candidateHeads.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleMerge}
+                className="rounded-full bg-gold-400 px-4 py-1.5 text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                מיזוג
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => {
