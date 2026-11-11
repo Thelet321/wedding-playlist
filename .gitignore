@@ -39,6 +39,9 @@ yarn-error.log*
 *.db-shm
 *.db-wal
 
+# DB backups — contain real guest names/phones
+/backups/
+
 # prisma generated client
 /app/generated/
 
