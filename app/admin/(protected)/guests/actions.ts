@@ -15,6 +15,7 @@ import {
   replaceHead,
   updateGroupChildren,
   updateGroupTag,
+  updatePersonName,
   updatePersonPhone,
   type ReplaceHeadResult,
 } from "@/lib/people";
@@ -166,6 +167,21 @@ export async function updatePersonPhoneAction(personId: string, phone: string): 
     return { error: "מספר טלפון לא תקין" };
   }
   await updatePersonPhone(personId, localPhone);
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+export async function updatePersonNameAction(personId: string, name: string): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return { error: "יש להזין שם" };
+  }
+  await updatePersonName(personId, trimmed);
+  revalidatePath("/admin");
   revalidatePath("/admin/guests");
   return {};
 }

@@ -10,6 +10,7 @@ import {
   replaceHeadAction,
   updateGroupChildrenAction,
   updateGroupTagAction,
+  updatePersonNameAction,
   updatePersonPhoneAction,
 } from "./actions";
 import { buildRsvpMessage, buildSongsOpenMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -61,6 +62,8 @@ export function GroupRow({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingPhoneFor, setEditingPhoneFor] = useState<string | null>(null);
   const [phoneInput, setPhoneInput] = useState("");
+  const [editingNameFor, setEditingNameFor] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState("");
   const [editingMembers, setEditingMembers] = useState(false);
   const [newMemberNames, setNewMemberNames] = useState("");
   const [childrenInput, setChildrenInput] = useState(String(group.childrenCount));
@@ -132,6 +135,18 @@ export function GroupRow({
       } else {
         setActionMessage(null);
         setEditingPhoneFor(null);
+      }
+    });
+  }
+
+  function handleSaveName(personId: string) {
+    startTransition(async () => {
+      const result = await updatePersonNameAction(personId, nameInput);
+      if (result.error) {
+        setActionMessage(result.error);
+      } else {
+        setActionMessage(null);
+        setEditingNameFor(null);
       }
     });
   }
@@ -334,9 +349,35 @@ export function GroupRow({
                 const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
                 return (
                   <li key={person.id} className="flex flex-wrap items-center gap-2">
-                    <span className={`text-ink ${person.role === "HEAD" ? "font-bold" : "font-medium"}`}>
-                      {person.role === "HEAD" ? headFirstName : person.name}
-                    </span>
+                    {editingNameFor === person.id ? (
+                      <span className="flex items-center gap-1">
+                        <input
+                          autoFocus
+                          value={nameInput}
+                          onChange={(e) => setNameInput(e.target.value)}
+                          onKeyDown={onEnterSave(() => handleSaveName(person.id))}
+                          className="w-32 rounded border border-zinc-200 p-1 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveName(person.id)}
+                          className="text-xs text-gold-600 underline"
+                        >
+                          שמירה
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNameInput(person.name);
+                          setEditingNameFor(person.id);
+                        }}
+                        className={`text-ink underline decoration-dotted ${person.role === "HEAD" ? "font-bold" : "font-medium"}`}
+                      >
+                        {person.role === "HEAD" ? headFirstName : person.name}
+                      </button>
+                    )}
                     <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_BADGE[person.comingStatus].className}`}>
                       {STATUS_BADGE[person.comingStatus].label}
                     </span>
