@@ -1,20 +1,30 @@
 import { prisma } from "@/lib/db";
-import { listGroupTags, summarizeByTag } from "@/lib/people";
+import { countComingPeople, listGroupTags, summarizeByTag } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
+import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { AddGroupForm } from "./AddGroupForm";
 import { GuestsTable } from "./GuestsTable";
 
 export const instant = false;
 
 export default async function GuestsPage() {
-  const [groups, { registrationOpen }, allTags] = await Promise.all([
+  const [groups, parts, totalComingPeople, { registrationOpen }, allTags] = await Promise.all([
     prisma.group.findMany({
       orderBy: { createdAt: "asc" },
       include: { tag: true, people: { include: { picks: true }, orderBy: { createdAt: "asc" } } },
     }),
+    prisma.eventPart.findMany({ orderBy: { order: "asc" } }),
+    countComingPeople(),
     getEventSettings(),
     listGroupTags(),
   ]);
+
+  // A single flat per-person quota, summed across every part — displayed
+  // per person inside each group's expanded row.
+  const perPersonQuota = parts.reduce((sum, part) => {
+    const totalSlots = computeTotalSlots(part.durationMinutes, part.avgSongSeconds);
+    return sum + computePerPersonQuota(totalSlots, part.coupleReservedCount, totalComingPeople);
+  }, 0);
 
   const addedByHeadTotal = groups.reduce(
     (sum, g) => sum + g.people.filter((p) => p.addedBy === "HEAD").length,
@@ -56,12 +66,12 @@ export default async function GuestsPage() {
               lastReminderSentAt: p.lastReminderSentAt,
               token: p.token,
               pickCount: p.picks.length,
-              pickQuota: p.pickQuota,
             })),
           }))}
           allTags={allTags}
           tagSummary={tagSummary}
           registrationOpen={registrationOpen}
+          perPersonQuota={registrationOpen ? null : perPersonQuota}
         />
       )}
     </div>

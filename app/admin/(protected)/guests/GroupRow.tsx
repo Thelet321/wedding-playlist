@@ -12,7 +12,6 @@ import {
   updateGroupTagAction,
   updatePersonNameAction,
   updatePersonPhoneAction,
-  updatePersonPickQuotaAction,
 } from "./actions";
 import { buildRsvpMessage, buildSongsOpenMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { toWhatsAppPhone } from "@/lib/phone";
@@ -34,7 +33,6 @@ export interface Person {
   lastReminderSentAt: Date | null;
   token: string;
   pickCount: number;
-  pickQuota: number;
 }
 
 export interface GroupTag {
@@ -49,12 +47,14 @@ export function GroupRow({
   group,
   allTags,
   registrationOpen,
+  perPersonQuota,
   selected,
   onToggleSelected,
 }: {
   group: { id: string; childrenCount: number; tag: GroupTag | null; people: Person[] };
   allTags: GroupTag[];
   registrationOpen: boolean;
+  perPersonQuota: number | null;
   selected: boolean;
   onToggleSelected: () => void;
 }) {
@@ -64,8 +64,6 @@ export function GroupRow({
   const [phoneInput, setPhoneInput] = useState("");
   const [editingNameFor, setEditingNameFor] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
-  const [editingQuotaFor, setEditingQuotaFor] = useState<string | null>(null);
-  const [quotaInput, setQuotaInput] = useState("");
   const [editingMembers, setEditingMembers] = useState(false);
   const [newMemberNames, setNewMemberNames] = useState("");
   const [childrenInput, setChildrenInput] = useState(String(group.childrenCount));
@@ -149,19 +147,6 @@ export function GroupRow({
       } else {
         setActionMessage(null);
         setEditingNameFor(null);
-      }
-    });
-  }
-
-  function handleSaveQuota(personId: string) {
-    const quota = Number(quotaInput);
-    startTransition(async () => {
-      const result = await updatePersonPickQuotaAction(personId, Number.isFinite(quota) ? quota : 0);
-      if (result.error) {
-        setActionMessage(result.error);
-      } else {
-        setActionMessage(null);
-        setEditingQuotaFor(null);
       }
     });
   }
@@ -399,37 +384,10 @@ export function GroupRow({
                     {person.addedBy === "HEAD" && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">נוסף ע&quot;י המשפחה</span>
                     )}
-                    {editingQuotaFor === person.id ? (
-                      <span className="flex items-center gap-1">
-                        <input
-                          autoFocus
-                          type="number"
-                          min={0}
-                          value={quotaInput}
-                          onChange={(e) => setQuotaInput(e.target.value)}
-                          onKeyDown={onEnterSave(() => handleSaveQuota(person.id))}
-                          className="w-14 rounded border border-zinc-200 p-1 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleSaveQuota(person.id)}
-                          className="text-xs text-gold-600 underline"
-                        >
-                          שמירה
-                        </button>
+                    {!registrationOpen && person.comingStatus === "COMING" && (
+                      <span className="text-xs text-ink-muted">
+                        {person.pickCount}/{perPersonQuota ?? 0} שירים
                       </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuotaInput(String(person.pickQuota));
-                          setEditingQuotaFor(person.id);
-                        }}
-                        className="text-xs text-ink-muted underline decoration-dotted"
-                        title="מכסת שירים לבחירה — נקבעת ידנית לכל אדם, 0 כברירת מחדל"
-                      >
-                        {!registrationOpen ? `${person.pickCount}/${person.pickQuota} שירים` : `מכסת שירים: ${person.pickQuota}`}
-                      </button>
                     )}
                     {person.role === "MEMBER" &&
                       (editingPhoneFor === person.id ? (

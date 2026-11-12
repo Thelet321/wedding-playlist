@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { countComingPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
+import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { SongSearch } from "@/components/SongSearch";
 import { GroupChecklist } from "@/components/GroupChecklist";
 import { MemberLinksList } from "@/components/MemberLinksList";
@@ -24,14 +26,12 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
   const songsOpen = !registrationOpen;
   const isComing = person.comingStatus === "COMING";
 
-  const parts = songsOpen && isComing ? await prisma.eventPart.findMany({ orderBy: { order: "asc" } }) : [];
+  const [parts, totalComingPeople] = await Promise.all([
+    songsOpen && isComing ? prisma.eventPart.findMany({ orderBy: { order: "asc" } }) : Promise.resolve([]),
+    songsOpen && isComing ? countComingPeople() : Promise.resolve(0),
+  ]);
 
   const otherGroupMembers = person.group.people.filter((p) => p.id !== person.id);
-  // One quota shared across every part — how many a person has already
-  // picked anywhere, not per part, so the remaining budget is the same
-  // number no matter which part's list it's being spent from.
-  const totalPicksAcrossParts = person.picks.length;
-  const remainingQuota = Math.max(0, person.pickQuota - totalPicksAcrossParts);
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 px-4 py-8">
@@ -61,21 +61,13 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
             </div>
           )}
 
-          {isComing && parts.length > 0 && (person.pickQuota === 0 ? (
-            <div className="rounded-2xl bg-gold-50 p-4 text-center text-sm text-ink-muted">
-              בשלב הזה אין לכם מכסת שירים לבחירה.
-            </div>
-          ) : (
+          {isComing && parts.length > 0 && (
             <>
-              <p className="text-center text-ink-muted">
-                נבחרו {totalPicksAcrossParts} מתוך {person.pickQuota} שירים (מכל החלקים ביחד).
-              </p>
+              <p className="text-center text-ink-muted">בחרו שירים — לכל חלק יש מכסה.</p>
               {parts.map((part) => {
+                const totalSlots = computeTotalSlots(part.durationMinutes, part.avgSongSeconds);
+                const quota = computePerPersonQuota(totalSlots, part.coupleReservedCount, totalComingPeople);
                 const myPicks = person.picks.filter((p) => p.eventPartId === part.id);
-                // Quota passed is "already picked in this part" + "remaining
-                // overall" — matches SongSearch's own picks.length >= quota
-                // check while still sharing one pool across every part.
-                const quotaForThisPart = myPicks.length + remainingQuota;
 
                 return (
                   <section key={part.id} className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
@@ -89,13 +81,13 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
                         artistName: pick.artistName,
                         durationMs: pick.durationMs,
                       }))}
-                      quota={quotaForThisPart}
+                      quota={quota}
                     />
                   </section>
                 );
               })}
             </>
-          ))}
+          )}
 
           {isHead && (
             <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">

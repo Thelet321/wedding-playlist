@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { Prisma, type EventPartKey } from "@/app/generated/prisma/client";
+import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
+import { countComingPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import type { Track } from "@/lib/songs/types";
 
@@ -11,17 +13,8 @@ function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
-/** Adds a song pick for a person, enforcing both their overall quota (shared across all parts) and global song uniqueness. */
+/** Adds a song pick for a person, enforcing both their per-part quota and global song uniqueness. */
 export async function addPersonPick(personId: string, eventPartKey: EventPartKey, track: Track): Promise<AddPickResult> {
-  // Read outside the transaction below — getEventSettings() goes through the
-  // plain `prisma` client, not `tx`, so calling it from inside an open
-  // interactive transaction opens a second connection while the first still
-  // holds its lock and deadlocks until SQLite's busy_timeout gives up.
-  const { registrationOpen } = await getEventSettings();
-  if (registrationOpen) {
-    return { ok: false, reason: "SONGS_NOT_OPEN_YET" } as const;
-  }
-
   try {
     return await prisma.$transaction(async (tx) => {
       const person = await tx.person.findUniqueOrThrow({ where: { id: personId } });
@@ -32,13 +25,20 @@ export async function addPersonPick(personId: string, eventPartKey: EventPartKey
         return { ok: false, reason: "NOT_CONFIRMED" } as const;
       }
 
-      const eventPart = await tx.eventPart.findUniqueOrThrow({ where: { key: eventPartKey } });
+      const { registrationOpen } = await getEventSettings();
+      if (registrationOpen) {
+        return { ok: false, reason: "SONGS_NOT_OPEN_YET" } as const;
+      }
 
-      // The quota is per person, shared across every event part — not
-      // computed from group size, so it has to be re-checked against this
-      // person's total picks across all parts, not just this one.
-      const totalPicksSoFar = await tx.songPick.count({ where: { personId } });
-      if (totalPicksSoFar >= person.pickQuota) {
+      const eventPart = await tx.eventPart.findUniqueOrThrow({ where: { key: eventPartKey } });
+      const totalComingPeople = await countComingPeople(tx);
+      const totalSlots = computeTotalSlots(eventPart.durationMinutes, eventPart.avgSongSeconds);
+      const quota = computePerPersonQuota(totalSlots, eventPart.coupleReservedCount, totalComingPeople);
+
+      const existingCount = await tx.songPick.count({
+        where: { eventPartId: eventPart.id, personId },
+      });
+      if (existingCount >= quota) {
         return { ok: false, reason: "QUOTA_FULL" } as const;
       }
 
