@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { addGroup, type AddGroupState } from "./actions";
 import type { GroupTag } from "./GroupRow";
 
 const initialState: AddGroupState = {};
+const NEW_TAG_VALUE = "__new__";
 
 export function AddGroupForm({ allTags }: { allTags: GroupTag[] }) {
   const [state, formAction, pending] = useActionState(addGroup, initialState);
+  const [tagMode, setTagMode] = useState<"select" | "new">(allTags.length > 0 ? "select" : "new");
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -28,18 +30,46 @@ export function AddGroupForm({ allTags }: { allTags: GroupTag[] }) {
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">תווית</label>
-          <input
-            name="label"
-            list="add-group-tag-options"
-            required
-            placeholder="משפחת תכלת"
-            className="w-40 rounded-xl border border-zinc-200 p-2"
-          />
-          <datalist id="add-group-tag-options">
-            {allTags.map((t) => (
-              <option key={t.id} value={t.name} />
-            ))}
-          </datalist>
+          {tagMode === "select" ? (
+            <select
+              name="label"
+              required
+              defaultValue=""
+              onChange={(e) => {
+                if (e.target.value === NEW_TAG_VALUE) setTagMode("new");
+              }}
+              className="w-40 rounded-xl border border-zinc-200 p-2"
+            >
+              <option value="" disabled>
+                בחירה…
+              </option>
+              {allTags.map((t) => (
+                <option key={t.id} value={t.name}>
+                  {t.name}
+                </option>
+              ))}
+              <option value={NEW_TAG_VALUE}>+ תווית חדשה…</option>
+            </select>
+          ) : (
+            <div>
+              <input
+                name="label"
+                required
+                autoFocus
+                placeholder="שם תווית חדשה"
+                className="w-40 rounded-xl border border-zinc-200 p-2"
+              />
+              {allTags.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTagMode("select")}
+                  className="mt-1 block text-xs text-gold-600 underline"
+                >
+                  בחירה מתוך תוויות קיימות
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
       <div>
