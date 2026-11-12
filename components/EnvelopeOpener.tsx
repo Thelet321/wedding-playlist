@@ -69,7 +69,6 @@ export function EnvelopeOpener({ children }: { children: React.ReactNode }) {
                 className="relative z-10 flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-10 text-center transition-transform duration-700 ease-out"
                 style={{ transform: stage === "closed" ? "translateY(0)" : "translateY(-2rem)" }}
               >
-                <span className="text-xs tracking-[0.3em] text-gold-600">בעזרת השם</span>
                 <span className="font-display text-4xl font-bold text-ink">יותם&thinsp;&amp;&thinsp;תכלת</span>
                 <span className="text-sm text-ink-muted">מוזמנים/ות לחגוג איתנו</span>
               </div>
