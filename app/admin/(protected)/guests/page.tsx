@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { countComingPeople, listGroupTags } from "@/lib/people";
+import { countComingPeople, listGroupTags, summarizeByTag } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { AddGroupForm } from "./AddGroupForm";
@@ -30,6 +30,8 @@ export default async function GuestsPage() {
     (sum, g) => sum + g.people.filter((p) => p.addedBy === "HEAD").length,
     0,
   );
+
+  const tagSummary = summarizeByTag(groups);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -67,6 +69,7 @@ export default async function GuestsPage() {
             })),
           }))}
           allTags={allTags}
+          tagSummary={tagSummary}
           registrationOpen={registrationOpen}
           perPersonQuota={registrationOpen ? null : perPersonQuota}
         />

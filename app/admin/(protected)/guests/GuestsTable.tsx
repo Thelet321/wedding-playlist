@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { GroupRow, type GroupTag, type Person } from "./GroupRow";
 import { TagManager } from "./TagManager";
+import { TagSummary } from "./TagSummary";
 import { mergeGroupsAction } from "./actions";
+import type { TagSummaryRow } from "@/lib/people";
 
 interface Group {
   id: string;
@@ -17,11 +19,13 @@ type SortKey = "name" | "tag" | "coming";
 export function GuestsTable({
   groups,
   allTags,
+  tagSummary,
   registrationOpen,
   perPersonQuota,
 }: {
   groups: Group[];
   allTags: GroupTag[];
+  tagSummary: TagSummaryRow[];
   registrationOpen: boolean;
   perPersonQuota: number | null;
 }) {
@@ -54,6 +58,14 @@ export function GuestsTable({
       }
       return headOf(a).name.localeCompare(headOf(b).name, "he");
     });
+
+  // Selects every currently filtered/visible group at once — with a tag
+  // filter applied, this is "select this whole tag," and the selection bar
+  // below already shows the resulting people/children count.
+  function selectAllVisible() {
+    setSelected(new Set(visibleGroups.map((g) => g.id)));
+    setError(null);
+  }
 
   function toggle(groupId: string) {
     setSelected((prev) => {
@@ -99,6 +111,7 @@ export function GuestsTable({
   return (
     <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
       <TagManager tags={allTags} />
+      <TagSummary rows={tagSummary} />
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <input
           value={search}
@@ -127,6 +140,9 @@ export function GuestsTable({
           <option value="tag">מיון לפי תווית</option>
           <option value="coming">מיון לפי מגיעים</option>
         </select>
+        <button type="button" onClick={selectAllVisible} className="text-sm text-gold-600 underline">
+          בחירת כל {tagFilter || search ? "המסוננים" : "הקבוצות"} ({visibleGroups.length})
+        </button>
         {(search || tagFilter) && (
           <span className="text-sm text-ink-muted">
             {visibleGroups.length}/{groups.length} קבוצות

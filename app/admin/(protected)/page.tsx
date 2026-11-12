@@ -18,15 +18,14 @@ export default async function AdminDashboard() {
       countComingChildren(),
       getEventSettings(),
     ]);
-  const totalComing = totalComingPeople + comingChildren;
-
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gold-600">סקירת האירוע</h1>
         <p className="text-ink-muted">
           {groupCount} קבוצות, {totalInvitedPeople} אנשים{children > 0 && ` ו-${children} ילדים`} —{" "}
-          <strong>{totalComing}</strong> מגיעים כרגע
+          <strong>{totalComingPeople}</strong> מגיעים כרגע
+          {comingChildren > 0 && ` (+${comingChildren} ילדים)`}
         </p>
       </div>
 

@@ -53,6 +53,56 @@ export async function countComingChildren(client: DbClient = prisma): Promise<nu
   return groups.reduce((sum, g) => sum + g.childrenCount, 0);
 }
 
+export interface TagSummaryRow {
+  tagId: string | null;
+  tagName: string;
+  colorIndex: number | null;
+  invitedPeople: number;
+  comingPeople: number;
+  invitedChildren: number;
+  comingChildren: number;
+}
+
+/**
+ * Per-tag breakdown of the same invited/coming rules as the counters above —
+ * pure aggregation over already-fetched groups, not a DB query, since the
+ * guests page already loads every group with its tag and people.
+ */
+export function summarizeByTag(
+  groups: {
+    childrenCount: number;
+    tag: { id: string; name: string; colorIndex: number } | null;
+    people: { comingStatus: "PENDING" | "COMING" | "NOT_COMING" }[];
+  }[],
+): TagSummaryRow[] {
+  const buckets = new Map<string, TagSummaryRow>();
+  for (const group of groups) {
+    const key = group.tag?.id ?? "__none__";
+    let row = buckets.get(key);
+    if (!row) {
+      row = {
+        tagId: group.tag?.id ?? null,
+        tagName: group.tag?.name ?? "ללא תווית",
+        colorIndex: group.tag?.colorIndex ?? null,
+        invitedPeople: 0,
+        comingPeople: 0,
+        invitedChildren: 0,
+        comingChildren: 0,
+      };
+      buckets.set(key, row);
+    }
+    const invitedInGroup = group.people.filter((p) => p.comingStatus !== "NOT_COMING").length;
+    const comingInGroup = group.people.filter((p) => p.comingStatus === "COMING").length;
+    row.invitedPeople += invitedInGroup;
+    row.comingPeople += comingInGroup;
+    if (group.childrenCount > 0) {
+      if (invitedInGroup > 0) row.invitedChildren += group.childrenCount;
+      if (comingInGroup > 0) row.comingChildren += group.childrenCount;
+    }
+  }
+  return Array.from(buckets.values()).sort((a, b) => a.tagName.localeCompare(b.tagName, "he"));
+}
+
 export interface ChecklistChanges {
   // PENDING is included so a head can explicitly reset someone back to
   // "don't know yet" after having toggled them — not just the untouched

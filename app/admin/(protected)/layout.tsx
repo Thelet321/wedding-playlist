@@ -31,13 +31,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     countChildren(),
     countComingChildren(),
   ]);
-  // Every entered child counts toward "invited," but only toward "coming"
-  // once their own family has an actual COMING person — a child can't RSVP
-  // on their own, so this isn't assumed the moment a number is entered.
-  // Anyone (adult or child) whose own family explicitly declined drops out
-  // of "invited" too, not just out of "coming" — see countInvitedPeople.
-  const totalInvited = totalInvitedPeople + childrenCount;
-  const totalComing = totalComingPeople + comingChildren;
+  // Children are shown separately, not folded into the headline ratio —
+  // they're a per-group headcount, not people with their own RSVP.
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -50,8 +45,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ))}
         </nav>
         <div className="flex items-center gap-3 text-sm text-ink-muted">
-          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים">
-            {totalComing}/{totalInvited}
+          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים (לא כולל ילדים)">
+            {totalComingPeople}/{totalInvitedPeople}
+            {childrenCount > 0 && (
+              <span className="ms-1 font-normal text-ink-muted">
+                (+{comingChildren}/{childrenCount} ילדים)
+              </span>
+            )}
           </span>
           <span>{session.adminEmail}</span>
           <form action={logout}>
