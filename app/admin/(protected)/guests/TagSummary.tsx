@@ -8,7 +8,7 @@ export function TagSummary({ rows }: { rows: TagSummaryRow[] }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="mb-3 rounded-xl border border-gold-100 p-3">
+    <div className="mt-3 rounded-xl border border-gold-100 p-3">
       <button type="button" onClick={() => setOpen((v) => !v)} className="text-sm font-medium text-gold-600 underline">
         {open ? "סגירת סיכום לפי תווית" : "סיכום לפי תווית (כמה מגיעים מכל תווית)"}
       </button>

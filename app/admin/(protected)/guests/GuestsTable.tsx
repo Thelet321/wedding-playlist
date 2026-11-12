@@ -110,8 +110,6 @@ export function GuestsTable({
 
   return (
     <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
-      <TagManager tags={allTags} />
-      <TagSummary rows={tagSummary} />
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <input
           value={search}
@@ -221,6 +219,8 @@ export function GuestsTable({
           ))}
         </tbody>
       </table>
+      <TagManager tags={allTags} />
+      <TagSummary rows={tagSummary} />
     </div>
   );
 }

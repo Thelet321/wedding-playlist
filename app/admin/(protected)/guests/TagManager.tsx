@@ -64,7 +64,7 @@ export function TagManager({ tags }: { tags: GroupTag[] }) {
   }
 
   return (
-    <div className="mb-3 rounded-xl border border-gold-100 p-3">
+    <div className="mt-3 rounded-xl border border-gold-100 p-3">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
