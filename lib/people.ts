@@ -289,6 +289,10 @@ export async function updatePersonName(personId: string, name: string): Promise<
   await prisma.person.update({ where: { id: personId }, data: { name: name.trim() } });
 }
 
+export async function updatePersonPickQuota(personId: string, pickQuota: number): Promise<void> {
+  await prisma.person.update({ where: { id: personId }, data: { pickQuota } });
+}
+
 export async function updateGroupChildren(groupId: string, childrenCount: number): Promise<void> {
   await prisma.group.update({ where: { id: groupId }, data: { childrenCount } });
 }

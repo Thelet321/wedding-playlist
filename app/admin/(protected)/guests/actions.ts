@@ -17,6 +17,7 @@ import {
   updateGroupTag,
   updatePersonName,
   updatePersonPhone,
+  updatePersonPickQuota,
   type ReplaceHeadResult,
 } from "@/lib/people";
 import { revalidatePath } from "next/cache";
@@ -182,6 +183,19 @@ export async function updatePersonNameAction(personId: string, name: string): Pr
   }
   await updatePersonName(personId, trimmed);
   revalidatePath("/admin");
+  revalidatePath("/admin/guests");
+  return {};
+}
+
+export async function updatePersonPickQuotaAction(personId: string, pickQuota: number): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session.isAdmin) {
+    throw new Error("UNAUTHORIZED");
+  }
+  if (!Number.isInteger(pickQuota) || pickQuota < 0 || pickQuota > 50) {
+    return { error: "מכסה לא תקינה" };
+  }
+  await updatePersonPickQuota(personId, pickQuota);
   revalidatePath("/admin/guests");
   return {};
 }

@@ -2,13 +2,12 @@
 
 import { useActionState, useState } from "react";
 import { updateEventPart, type PartFormState } from "./actions";
-import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
+import { computeTotalSlots } from "@/lib/songs/quota";
 
 const initialState: PartFormState = {};
 
 export function PartForm({
   part,
-  totalComingPeople,
 }: {
   part: {
     id: string;
@@ -17,7 +16,6 @@ export function PartForm({
     avgSongSeconds: number;
     coupleReservedCount: number;
   };
-  totalComingPeople: number;
 }) {
   const [state, formAction, pending] = useActionState(updateEventPart, initialState);
   const [duration, setDuration] = useState(part.durationMinutes);
@@ -25,7 +23,7 @@ export function PartForm({
   const [coupleCount, setCoupleCount] = useState(part.coupleReservedCount);
 
   const totalSlots = computeTotalSlots(duration, avgSeconds);
-  const perPersonQuota = computePerPersonQuota(totalSlots, coupleCount, totalComingPeople);
+  const remainingForGuests = Math.max(0, totalSlots - coupleCount);
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -80,15 +78,9 @@ export function PartForm({
       </div>
 
       <div className="rounded-xl bg-gold-50 p-3 text-sm text-ink">
-        סה&quot;כ {totalSlots} שירים מתוכננים לחלק הזה. אחרי {coupleCount} שירים שלכם, נשאר{" "}
-        {totalComingPeople === 0 ? (
-          <span>— (עדיין אין אף אחד שמסומן כמגיע)</span>
-        ) : (
-          <>
-            <strong>{perPersonQuota}</strong> שירים לכל איש, מתוך {totalComingPeople} אנשים שמסומנים כמגיעים
-            כרגע.
-          </>
-        )}
+        סה&quot;כ {totalSlots} שירים מתוכננים לחלק הזה. אחרי {coupleCount} שירים שלכם, נשארים עד{" "}
+        <strong>{remainingForGuests}</strong> שירים לאורחים — כמה כל אחד יכול לבחור נקבע ידנית לכל אדם בעמוד
+        האורחים.
       </div>
 
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}

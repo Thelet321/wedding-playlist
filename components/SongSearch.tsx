@@ -85,7 +85,7 @@ export function SongSearch({
       } else if (result.reason === "SONGS_NOT_OPEN_YET") {
         setMessage("בחירת השירים עדיין לא נפתחה.");
       } else {
-        setMessage("הגעת למכסת השירים שלך לחלק הזה.");
+        setMessage("הגעת למכסת השירים שלך.");
       }
     });
   }

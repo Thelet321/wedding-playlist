@@ -67,17 +67,17 @@ model EventSettings {
 }
 
 // One row per part of the wedding (opening / ceremony+dinner / party).
-// durationMinutes + avgSongSeconds + coupleReservedCount are the inputs the
-// couple sets; the per-person song quota is derived from these plus the
-// current count of COMING people across all groups, never stored directly —
-// see lib/songs/quota.ts and lib/guests.ts's countComingPeople().
+// durationMinutes + avgSongSeconds + coupleReservedCount determine how many
+// song slots the part has room for (see lib/songs/quota.ts's
+// computeTotalSlots) — a planning figure only. How many of those slots any
+// given guest may fill is set per person (Person.pickQuota), not derived.
 model EventPart {
   id                  String       @id @default(cuid())
   key                 EventPartKey @unique
   label               String
   order               Int
   durationMinutes     Int
-  avgSongSeconds       Int         @default(210)
+  avgSongSeconds      Int          @default(210)
   coupleReservedCount Int          @default(0)
   picks               SongPick[]
 }
@@ -124,6 +124,10 @@ model Person {
   addedBy            AddedBy      @default(ADMIN)
   // Manual wa.me "send" stamp (head only) — see lib/whatsapp.ts.
   lastReminderSentAt DateTime?
+  // Total songs this person may pick across every event part combined — set
+  // by hand per person (not auto-split), defaulting to 0 so nobody can pick
+  // until explicitly given a quota.
+  pickQuota          Int          @default(0)
   createdAt          DateTime     @default(now())
   picks              SongPick[]
 

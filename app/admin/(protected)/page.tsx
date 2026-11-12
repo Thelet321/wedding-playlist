@@ -2,13 +2,13 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { countChildren, countComingChildren, countComingPeople, countInvitedPeople } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
-import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
+import { computeTotalSlots } from "@/lib/songs/quota";
 import { RegistrationToggle } from "./RegistrationToggle";
 
 export const instant = false;
 
 export default async function AdminDashboard() {
-  const [parts, groupCount, totalInvitedPeople, totalComingPeople, children, comingChildren, { registrationOpen }] =
+  const [parts, groupCount, totalInvitedPeople, totalComingPeople, children, comingChildren, { registrationOpen }, assignedQuota] =
     await Promise.all([
       prisma.eventPart.findMany({ orderBy: { order: "asc" }, include: { picks: true } }),
       prisma.group.count(),
@@ -17,7 +17,14 @@ export default async function AdminDashboard() {
       countChildren(),
       countComingChildren(),
       getEventSettings(),
+      prisma.person.aggregate({ _sum: { pickQuota: true }, where: { comingStatus: "COMING" } }),
     ]);
+
+  // The couple sets a manual pickQuota per person (see the guests page) —
+  // this total just helps gauge it against how much room the parts have,
+  // it isn't an enforced split like the old automatic per-person quota was.
+  const totalAssignedQuota = assignedQuota._sum.pickQuota ?? 0;
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
@@ -26,6 +33,10 @@ export default async function AdminDashboard() {
           {groupCount} קבוצות, {totalInvitedPeople} אנשים{children > 0 && ` ו-${children} ילדים`} —{" "}
           <strong>{totalComingPeople}</strong> מגיעים כרגע
           {comingChildren > 0 && ` (+${comingChildren} ילדים)`}
+        </p>
+        <p className="text-ink-muted">
+          סה&quot;כ מכסות שירים שחולקו למגיעים: <strong>{totalAssignedQuota}</strong> (נקבע ידנית לכל אדם בעמוד
+          האורחים)
         </p>
       </div>
 
@@ -36,7 +47,6 @@ export default async function AdminDashboard() {
           const totalSlots = computeTotalSlots(part.durationMinutes, part.avgSongSeconds);
           const couplePicks = part.picks.filter((p) => p.personId === null).length;
           const peoplePicks = part.picks.filter((p) => p.personId !== null).length;
-          const perPersonQuota = computePerPersonQuota(totalSlots, part.coupleReservedCount, totalComingPeople);
 
           return (
             <div key={part.id} className="rounded-2xl bg-white p-4 shadow-sm">
@@ -45,7 +55,6 @@ export default async function AdminDashboard() {
                 <Row label="משך" value={`${part.durationMinutes} דק'`} />
                 <Row label='סה"כ שירים מתוכננים' value={totalSlots} />
                 <Row label={`השירים שלנו (מתוך ${part.coupleReservedCount})`} value={couplePicks} />
-                <Row label="מכסה לכל איש" value={totalComingPeople === 0 ? "—" : perPersonQuota} />
                 <Row label='נבחרו ע"י אורחים' value={peoplePicks} />
               </dl>
             </div>

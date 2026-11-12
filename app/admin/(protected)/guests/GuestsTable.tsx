@@ -21,13 +21,11 @@ export function GuestsTable({
   allTags,
   tagSummary,
   registrationOpen,
-  perPersonQuota,
 }: {
   groups: Group[];
   allTags: GroupTag[];
   tagSummary: TagSummaryRow[];
   registrationOpen: boolean;
-  perPersonQuota: number | null;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [newHeadId, setNewHeadId] = useState("");
@@ -214,7 +212,6 @@ export function GuestsTable({
               group={group}
               allTags={allTags}
               registrationOpen={registrationOpen}
-              perPersonQuota={perPersonQuota}
               selected={selected.has(group.id)}
               onToggleSelected={() => toggle(group.id)}
             />
