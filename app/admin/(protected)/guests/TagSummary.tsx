@@ -17,8 +17,12 @@ export function TagSummary({ rows }: { rows: TagSummaryRow[] }) {
           <thead>
             <tr className="border-b border-gold-200 text-ink-muted">
               <th className="py-1 pe-3 text-start">תווית</th>
-              <th className="py-1 pe-3 text-start">מוזמנים</th>
-              <th className="py-1 text-start">מגיעים</th>
+              <th className="py-1 pe-3 text-start" title="המספר בסוגריים הוא ילדים">
+                מוזמנים (+ילדים)
+              </th>
+              <th className="py-1 text-start" title="המספר בסוגריים הוא ילדים">
+                מגיעים (+ילדים)
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -35,11 +39,11 @@ export function TagSummary({ rows }: { rows: TagSummaryRow[] }) {
                 </td>
                 <td className="py-1 pe-3 text-ink">
                   {row.invitedPeople}
-                  {row.invitedChildren > 0 && <span className="text-ink-muted"> (+{row.invitedChildren} ילדים)</span>}
+                  {row.invitedChildren > 0 && <span className="text-ink-muted"> (+{row.invitedChildren})</span>}
                 </td>
                 <td className="py-1 text-ink">
                   {row.comingPeople}
-                  {row.comingChildren > 0 && <span className="text-ink-muted"> (+{row.comingChildren} ילדים)</span>}
+                  {row.comingChildren > 0 && <span className="text-ink-muted"> (+{row.comingChildren})</span>}
                 </td>
               </tr>
             ))}

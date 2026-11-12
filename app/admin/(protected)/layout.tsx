@@ -45,13 +45,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ))}
         </nav>
         <div className="flex items-center gap-3 text-sm text-ink-muted">
-          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים (לא כולל ילדים)">
+          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים (המספר בסוגריים הוא ילדים)">
             {totalComingPeople}/{totalInvitedPeople}
-            {childrenCount > 0 && (
-              <span className="ms-1 font-normal text-ink-muted">
-                (+{comingChildren}/{childrenCount} ילדים)
-              </span>
-            )}
+            {childrenCount > 0 && <span className="ms-1 font-normal text-ink-muted">(+{comingChildren})</span>}
           </span>
           <span>{session.adminEmail}</span>
           <form action={logout}>

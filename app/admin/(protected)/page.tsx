@@ -25,7 +25,7 @@ export default async function AdminDashboard() {
         <p className="text-ink-muted">
           {groupCount} קבוצות, {totalInvitedPeople} אנשים{children > 0 && ` ו-${children} ילדים`} —{" "}
           <strong>{totalComingPeople}</strong> מגיעים כרגע
-          {comingChildren > 0 && ` (+${comingChildren} ילדים)`}
+          {comingChildren > 0 && ` (+${comingChildren})`}
         </p>
       </div>
 
