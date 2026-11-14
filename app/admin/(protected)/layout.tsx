@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { countChildren, countComingChildren, countComingPeople, countInvitedPeople } from "@/lib/people";
+import { countChildren, countComingPeople, countInvitedPeople } from "@/lib/people";
 import { getSession } from "@/lib/auth/session";
 import { logout } from "@/app/admin/login/actions";
 
@@ -25,11 +25,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/admin/login");
   }
 
-  const [totalInvitedPeople, totalComingPeople, childrenCount, comingChildren] = await Promise.all([
+  const [totalInvitedPeople, totalComingPeople, childrenCount] = await Promise.all([
     countInvitedPeople(),
     countComingPeople(),
     countChildren(),
-    countComingChildren(),
   ]);
   // Children are shown separately, not folded into the headline ratio —
   // they're a per-group headcount, not people with their own RSVP.
@@ -45,9 +44,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ))}
         </nav>
         <div className="flex items-center gap-3 text-sm text-ink-muted">
-          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים (המספר בסוגריים הוא ילדים)">
+          <span className="font-semibold text-ink" title="מגיעים מתוך מוזמנים (המספר בסוגריים הוא ילדים מוזמנים)">
             {totalComingPeople}/{totalInvitedPeople}
-            {childrenCount > 0 && <span className="ms-1 font-normal text-ink-muted">(+{comingChildren})</span>}
+            {childrenCount > 0 && <span className="ms-1 font-normal text-ink-muted">(+{childrenCount})</span>}
           </span>
           <span>{session.adminEmail}</span>
           <form action={logout}>
