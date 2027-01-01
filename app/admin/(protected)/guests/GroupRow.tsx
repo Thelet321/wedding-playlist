@@ -275,9 +275,7 @@ export function GroupRow({
           )}
         </td>
         <td className="py-2 pe-3 text-ink-muted">
-          {!canEdit ? (
-            <span>{head.phone ?? "—"}</span>
-          ) : editingPhoneFor === head.id ? (
+          {editingPhoneFor === head.id ? (
             <span className="flex items-center gap-1">
               <input
                 autoFocus
@@ -412,9 +410,7 @@ export function GroupRow({
                       </span>
                     )}
                     {person.role === "MEMBER" &&
-                      (!canEdit ? (
-                        person.phone && <span className="text-xs text-ink-muted">{person.phone}</span>
-                      ) : editingPhoneFor === person.id ? (
+                      (editingPhoneFor === person.id ? (
                         <span className="flex items-center gap-1">
                           <input
                             autoFocus

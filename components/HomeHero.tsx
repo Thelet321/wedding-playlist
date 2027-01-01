@@ -5,8 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { CountdownTimer } from "./CountdownTimer";
 
-// TODO: תאריך אמיתי של החתונה — זה כרגע תאריך placeholder.
-const WEDDING_DATE = new Date("2026-12-01T19:00:00+02:00");
+// "YYYY-MM-DD" -> "DD.MM.YYYY"
+function formatDateDisplay(isoDate: string): string {
+  const [yyyy, mm, dd] = isoDate.split("-");
+  return `${dd}.${mm}.${yyyy}`;
+}
 
 const PHOTO_SLOTS = [
   // מוזז כלפי מעלה כדי להראות הרבה יותר עננים ומעט מאוד רצפה/אדמה למטה.
@@ -22,9 +25,21 @@ interface Section {
   content: React.ReactNode;
 }
 
-export function HomeHero() {
+export function HomeHero({
+  weddingDate,
+  weddingTime,
+  venueName,
+  venueAddress,
+}: {
+  weddingDate: string | null;
+  weddingTime: string | null;
+  venueName: string | null;
+  venueAddress: string | null;
+}) {
   const [activePhoto, setActivePhoto] = useState(0);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+
+  const weddingDateTime = weddingDate ? new Date(`${weddingDate}T${weddingTime || "12:00"}:00+02:00`) : null;
 
   const sections: Section[] = [
     {
@@ -32,22 +47,26 @@ export function HomeHero() {
       photoIndex: 0,
       content: (
         <div className="space-y-2 text-center">
-          <p className="text-sm tracking-widest text-ink-muted">01.12.2026</p>
+          {weddingDate && <p className="text-sm tracking-widest text-ink-muted">{formatDateDisplay(weddingDate)}</p>}
           <h1 className="text-4xl font-bold text-ink">יותם&thinsp;&amp;&thinsp;תכלת</h1>
         </div>
       ),
     },
-    {
-      id: "countdown",
-      photoIndex: 1,
-      content: (
-        <div className="space-y-4">
-          <h2 className="text-center text-2xl font-bold text-ink">סופרים את הימים</h2>
-          <p className="text-center text-sm text-ink-muted">עוד רגע קטן ואנחנו שם</p>
-          <CountdownTimer target={WEDDING_DATE} />
-        </div>
-      ),
-    },
+    ...(weddingDateTime
+      ? [
+          {
+            id: "countdown",
+            photoIndex: 1,
+            content: (
+              <div className="space-y-4">
+                <h2 className="text-center text-2xl font-bold text-ink">סופרים את הימים</h2>
+                <p className="text-center text-sm text-ink-muted">עוד רגע קטן ואנחנו שם</p>
+                <CountdownTimer target={weddingDateTime} />
+              </div>
+            ),
+          },
+        ]
+      : []),
     {
       id: "letter",
       photoIndex: 2,
@@ -66,7 +85,16 @@ export function HomeHero() {
       content: (
         <div className="space-y-3 text-center">
           <h2 className="text-2xl font-bold text-ink">האירוע</h2>
-          <p className="text-ink-muted">פרטי המיקום והשעה יתעדכנו כאן בקרוב.</p>
+          {weddingDate || weddingTime || venueName || venueAddress ? (
+            <p className="text-ink-muted">
+              {weddingDate && formatDateDisplay(weddingDate)}
+              {weddingTime && `, בשעה ${weddingTime}`}
+              {venueName && <><br />{venueName}</>}
+              {venueAddress && <><br />{venueAddress}</>}
+            </p>
+          ) : (
+            <p className="text-ink-muted">פרטי המיקום והשעה יתעדכנו כאן בקרוב.</p>
+          )}
           <p className="text-sm text-ink-muted">קיבלתם לינק בוואטסאפ? זה הדרך הכי מהירה. אם לא —</p>
           <Link href="/find" className="inline-block text-sm text-gold-600 underline">
             מציאת הלינק שלי

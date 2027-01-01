@@ -67,6 +67,13 @@ model AdminUser {
 model EventSettings {
   id               String  @id
   registrationOpen Boolean @default(true)
+  // Shown on the public homepage once set — plain strings (not DateTime) so
+  // there's no timezone-conversion round-trip to get wrong; "YYYY-MM-DD" /
+  // "HH:mm", interpreted as Israel local time wherever it's displayed.
+  weddingDate      String?
+  weddingTime      String?
+  venueName        String?
+  venueAddress     String?
 }
 
 // One row per part of the wedding (opening / ceremony+dinner / party).

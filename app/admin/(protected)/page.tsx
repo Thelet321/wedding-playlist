@@ -4,11 +4,12 @@ import { countChildren, countComingChildren, countComingPeople, countInvitedPeop
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { RegistrationToggle } from "./RegistrationToggle";
+import { EventDetailsForm } from "./EventDetailsForm";
 
 export const instant = false;
 
 export default async function AdminDashboard() {
-  const [parts, groupCount, totalInvitedPeople, totalComingPeople, children, comingChildren, { registrationOpen }] =
+  const [parts, groupCount, totalInvitedPeople, totalComingPeople, children, comingChildren, eventSettings] =
     await Promise.all([
       prisma.eventPart.findMany({ orderBy: { order: "asc" }, include: { picks: true } }),
       prisma.group.count(),
@@ -29,7 +30,14 @@ export default async function AdminDashboard() {
         </p>
       </div>
 
-      <RegistrationToggle registrationOpen={registrationOpen} />
+      <RegistrationToggle registrationOpen={eventSettings.registrationOpen} />
+
+      <EventDetailsForm
+        weddingDate={eventSettings.weddingDate}
+        weddingTime={eventSettings.weddingTime}
+        venueName={eventSettings.venueName}
+        venueAddress={eventSettings.venueAddress}
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         {parts.map((part) => {

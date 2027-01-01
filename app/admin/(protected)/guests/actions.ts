@@ -157,9 +157,11 @@ export async function addGroupMembersAction(groupId: string, memberNamesText: st
   return {};
 }
 
+// Deliberately allowed for a VIEWER session too — filling in a missing phone
+// number is the one edit a read-only admin is explicitly allowed to make.
 export async function updatePersonPhoneAction(personId: string, phone: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin || session.role === "VIEWER") {
+  if (!session.isAdmin) {
     throw new Error("UNAUTHORIZED");
   }
   const localPhone = normalizePhone(phone);

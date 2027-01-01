@@ -3,6 +3,7 @@ import { countComingPeople, listGroupTags, summarizeByTag } from "@/lib/people";
 import { getEventSettings } from "@/lib/settings";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 import { AddGroupForm } from "./AddGroupForm";
+import { BroadcastWhatsApp } from "./BroadcastWhatsApp";
 import { GuestsTable } from "./GuestsTable";
 
 export const instant = false;
@@ -41,6 +42,14 @@ export default async function GuestsPage() {
       </div>
 
       <AddGroupForm allTags={allTags} />
+
+      <BroadcastWhatsApp
+        recipients={groups.flatMap((group) =>
+          group.people
+            .filter((p) => p.comingStatus !== "NOT_COMING")
+            .map((p) => ({ id: p.id, name: p.name, phone: p.phone, role: p.role })),
+        )}
+      />
 
       {addedByHeadTotal > 0 && (
         <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-700">
