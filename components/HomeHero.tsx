@@ -48,7 +48,7 @@ export function HomeHero({
       content: (
         <div className="space-y-2 text-center">
           {weddingDate && <p className="text-sm tracking-widest text-ink-muted">{formatDateDisplay(weddingDate)}</p>}
-          <h1 className="text-4xl font-bold text-ink">יותם&thinsp;&amp;&thinsp;תכלת</h1>
+          <h1 className="text-4xl font-bold text-ink">תכלת&thinsp;&amp;&thinsp;יותם</h1>
         </div>
       ),
     },
@@ -75,7 +75,7 @@ export function HomeHero({
           <h2 className="text-2xl font-bold text-ink">משפחה וחברים אהובים שלנו,</h2>
           <p>אנחנו שמחים ונרגשים להזמין אתכם לחגוג איתנו את היום המאושר בחיינו.</p>
           <p>מחכים ומצפים לראותכם!</p>
-          <p className="font-semibold text-ink">אוהבים, יותם ותכלת</p>
+          <p className="font-semibold text-ink">אוהבים, תכלת ויותם</p>
         </div>
       ),
     },
@@ -160,7 +160,7 @@ export function HomeHero({
           <Link href="/find" className="text-sm underline">
             RSVP
           </Link>
-          <span className="text-base font-bold lg:text-lg">יותם &amp; תכלת</span>
+          <span className="text-base font-bold lg:text-lg">תכלת &amp; יותם</span>
         </div>
       </div>
 
