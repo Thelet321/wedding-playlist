@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import { SIDE_LABELS, type PayerSide } from "@/lib/budget-constants";
 import { createPayerAction, deletePayerAction, renamePayerAction, setPayerSideAction } from "./actions";
 
@@ -13,6 +14,7 @@ export interface Payer {
 const SIDES: PayerSide[] = ["TCHELET", "YOTAM"];
 
 export function PayerManager({ payers }: { payers: Payer[] }) {
+  const canEdit = useCanEdit();
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSide, setNewSide] = useState<PayerSide>("TCHELET");
@@ -76,6 +78,8 @@ export function PayerManager({ payers }: { payers: Payer[] }) {
       if (result.error) setError(result.error);
     });
   }
+
+  if (!canEdit) return null;
 
   return (
     <div className="mt-3 rounded-xl border border-gold-100 p-3">

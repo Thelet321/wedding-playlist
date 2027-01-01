@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 
 async function assertAdmin() {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
 }

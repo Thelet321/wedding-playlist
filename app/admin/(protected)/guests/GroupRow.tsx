@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import {
   addGroupMembersAction,
   createGroupTagAction,
@@ -58,6 +59,7 @@ export function GroupRow({
   selected: boolean;
   onToggleSelected: () => void;
 }) {
+  const canEdit = useCanEdit();
   const [expanded, setExpanded] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingPhoneFor, setEditingPhoneFor] = useState<string | null>(null);
@@ -221,14 +223,24 @@ export function GroupRow({
     <>
       <tr className="border-b border-gold-100">
         <td className="py-2 pe-3">
-          <input type="checkbox" checked={selected} onChange={onToggleSelected} aria-label={`בחירת ${head.name} למיזוג`} />
+          {canEdit && (
+            <input type="checkbox" checked={selected} onChange={onToggleSelected} aria-label={`בחירת ${head.name} למיזוג`} />
+          )}
         </td>
         <td className="py-2 pe-3 font-medium text-ink">
           <button type="button" onClick={() => setExpanded((v) => !v)} className="me-1 text-ink-muted" aria-label="הצג/הסתר פרטים">
             {expanded ? "▾" : "▸"}
           </button>
           {groupLabel}
-          {creatingTag ? (
+          {!canEdit ? (
+            <span
+              className={`ms-1 rounded-full px-2 py-0.5 text-xs ${
+                group.tag ? tagColorClass(group.tag.colorIndex) : "bg-zinc-100 text-ink-muted"
+              }`}
+            >
+              {group.tag?.name ?? "ללא תווית"}
+            </span>
+          ) : creatingTag ? (
             <input
               autoFocus
               value={newTagInput}
@@ -263,7 +275,9 @@ export function GroupRow({
           )}
         </td>
         <td className="py-2 pe-3 text-ink-muted">
-          {editingPhoneFor === head.id ? (
+          {!canEdit ? (
+            <span>{head.phone ?? "—"}</span>
+          ) : editingPhoneFor === head.id ? (
             <span className="flex items-center gap-1">
               <input
                 autoFocus
@@ -309,31 +323,35 @@ export function GroupRow({
           </button>
         </td>
         <td className="py-2 pe-3">
-          <button
-            type="button"
-            onClick={() => {
-              setExpanded(true);
-              setChildrenInput(String(group.childrenCount));
-              setEditingMembers((v) => !v);
-            }}
-            className="text-sm text-gold-600 underline"
-          >
-            עריכה
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setExpanded(true);
+                setChildrenInput(String(group.childrenCount));
+                setEditingMembers((v) => !v);
+              }}
+              className="text-sm text-gold-600 underline"
+            >
+              עריכה
+            </button>
+          )}
         </td>
         <td className="py-2">
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => {
-              if (confirm(`למחוק את כל הקבוצה של ${head.name}? השירים שנשמרו ישתפררו לבחירה מחדש.`)) {
-                startTransition(() => deleteGroup(group.id));
-              }
-            }}
-            className="text-sm text-blush-500 underline disabled:opacity-50"
-          >
-            הסרה
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => {
+                if (confirm(`למחוק את כל הקבוצה של ${head.name}? השירים שנשמרו ישתפררו לבחירה מחדש.`)) {
+                  startTransition(() => deleteGroup(group.id));
+                }
+              }}
+              className="text-sm text-blush-500 underline disabled:opacity-50"
+            >
+              הסרה
+            </button>
+          )}
         </td>
       </tr>
       {expanded && (
@@ -349,7 +367,11 @@ export function GroupRow({
                 const personWhatsAppPhone = person.phone ? toWhatsAppPhone(person.phone) : null;
                 return (
                   <li key={person.id} className="flex flex-wrap items-center gap-2">
-                    {editingNameFor === person.id ? (
+                    {!canEdit ? (
+                      <span className={`text-ink ${person.role === "HEAD" ? "font-bold" : "font-medium"}`}>
+                        {person.role === "HEAD" ? headFirstName : person.name}
+                      </span>
+                    ) : editingNameFor === person.id ? (
                       <span className="flex items-center gap-1">
                         <input
                           autoFocus
@@ -390,7 +412,9 @@ export function GroupRow({
                       </span>
                     )}
                     {person.role === "MEMBER" &&
-                      (editingPhoneFor === person.id ? (
+                      (!canEdit ? (
+                        person.phone && <span className="text-xs text-ink-muted">{person.phone}</span>
+                      ) : editingPhoneFor === person.id ? (
                         <span className="flex items-center gap-1">
                           <input
                             autoFocus
@@ -437,22 +461,24 @@ export function GroupRow({
                     >
                       {copiedId === person.id ? "הועתק ✓" : "העתקת לינק"}
                     </button>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() =>
-                        person.role === "HEAD" ? handleReplaceHead() : startTransition(() => removeMemberAction(person.id))
-                      }
-                      className="text-xs text-blush-500 underline disabled:opacity-50"
-                    >
-                      הסרה
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          person.role === "HEAD" ? handleReplaceHead() : startTransition(() => removeMemberAction(person.id))
+                        }
+                        className="text-xs text-blush-500 underline disabled:opacity-50"
+                      >
+                        הסרה
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
 
-            {editingMembers && (
+            {canEdit && editingMembers && (
               <div className="mt-3 flex flex-wrap gap-6">
                 <div className="flex flex-col gap-2">
                   <label className="text-xs font-medium text-ink">שמות נוספים (שורה לכל שם)</label>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import { GroupRow, type GroupTag, type Person } from "./GroupRow";
 import { TagManager } from "./TagManager";
 import { TagSummary } from "./TagSummary";
@@ -29,6 +30,7 @@ export function GuestsTable({
   registrationOpen: boolean;
   perPersonQuota: number | null;
 }) {
+  const canEdit = useCanEdit();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [newHeadId, setNewHeadId] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -138,16 +140,18 @@ export function GuestsTable({
           <option value="tag">מיון לפי תווית</option>
           <option value="coming">מיון לפי מגיעים</option>
         </select>
-        <button type="button" onClick={selectAllVisible} className="text-sm text-gold-600 underline">
-          בחירת כל {tagFilter || search ? "המסוננים" : "הקבוצות"} ({visibleGroups.length})
-        </button>
+        {canEdit && (
+          <button type="button" onClick={selectAllVisible} className="text-sm text-gold-600 underline">
+            בחירת כל {tagFilter || search ? "המסוננים" : "הקבוצות"} ({visibleGroups.length})
+          </button>
+        )}
         {(search || tagFilter) && (
           <span className="text-sm text-ink-muted">
             {visibleGroups.length}/{groups.length} קבוצות
           </span>
         )}
       </div>
-      {selected.size > 0 && (
+      {canEdit && selected.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-gold-50 p-3">
           <span className="text-sm font-medium text-ink">
             {selected.size} קבוצות נבחרו · {selectedPeopleCount} אנשים

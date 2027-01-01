@@ -39,7 +39,7 @@ export interface AddGroupState {
 
 export async function addGroup(_prevState: AddGroupState, formData: FormData): Promise<AddGroupState> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     return { error: "לא מחוברת" };
   }
 
@@ -97,7 +97,7 @@ export async function addGroup(_prevState: AddGroupState, formData: FormData): P
 /** Deletes an entire group (head + members) — cascades via the Person->Group relation. */
 export async function deleteGroup(groupId: string): Promise<void> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await prisma.group.delete({ where: { id: groupId } });
@@ -108,7 +108,7 @@ export async function deleteGroup(groupId: string): Promise<void> {
 /** Removes a single member (never the head — deleting the head deletes the whole group instead). */
 export async function removeMemberAction(personId: string): Promise<void> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await prisma.person.deleteMany({ where: { id: personId, role: "MEMBER" } });
@@ -119,7 +119,7 @@ export async function removeMemberAction(personId: string): Promise<void> {
 /** Stamped when the admin presses the wa.me "send" button — see lib/whatsapp.ts. */
 export async function markReminderSentAction(personId: string): Promise<void> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await prisma.person.update({ where: { id: personId }, data: { lastReminderSentAt: new Date() } });
@@ -129,7 +129,7 @@ export async function markReminderSentAction(personId: string): Promise<void> {
 /** The current head isn't coming — demotes them and promotes another member in their place. */
 export async function replaceHeadAction(groupId: string): Promise<ReplaceHeadResult> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const result = await replaceHead(groupId);
@@ -141,7 +141,7 @@ export async function replaceHeadAction(groupId: string): Promise<ReplaceHeadRes
 /** Adds more member names to an existing group — same as the first-time add, just later. */
 export async function addGroupMembersAction(groupId: string, memberNamesText: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const names = memberNamesText
@@ -159,7 +159,7 @@ export async function addGroupMembersAction(groupId: string, memberNamesText: st
 
 export async function updatePersonPhoneAction(personId: string, phone: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const localPhone = normalizePhone(phone);
@@ -173,7 +173,7 @@ export async function updatePersonPhoneAction(personId: string, phone: string): 
 
 export async function updatePersonNameAction(personId: string, name: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = name.trim();
@@ -189,7 +189,7 @@ export async function updatePersonNameAction(personId: string, name: string): Pr
 /** Folds several groups into one, under a head picked from among their own heads. */
 export async function mergeGroupsAction(groupIds: string[], newHeadPersonId: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const result = await mergeGroups(groupIds, newHeadPersonId);
@@ -206,7 +206,7 @@ export async function mergeGroupsAction(groupIds: string[], newHeadPersonId: str
 
 export async function updateGroupChildrenAction(groupId: string, childrenCount: number): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   if (!Number.isInteger(childrenCount) || childrenCount < 0 || childrenCount > 20) {
@@ -220,7 +220,7 @@ export async function updateGroupChildrenAction(groupId: string, childrenCount: 
 
 export async function updateGroupTagAction(groupId: string, tagId: string | null): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await updateGroupTag(groupId, tagId);
@@ -232,7 +232,7 @@ export async function updateGroupTagAction(groupId: string, tagId: string | null
 /** Creates a new tag (or joins an existing one with the same name) and assigns it to the group in one step. */
 export async function createGroupTagAction(groupId: string, name: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = name.trim();
@@ -249,7 +249,7 @@ export async function createGroupTagAction(groupId: string, name: string): Promi
 /** Renames a tag everywhere it's used — tags are shared across groups, not per-group text. */
 export async function renameGroupTagAction(tagId: string, name: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = name.trim();
@@ -269,7 +269,7 @@ export async function renameGroupTagAction(tagId: string, name: string): Promise
 /** Adds a new tag to the pool without assigning it to any group — for setting up tags ahead of time. */
 export async function createStandaloneTagAction(name: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = name.trim();
@@ -285,7 +285,7 @@ export async function createStandaloneTagAction(name: string): Promise<{ error?:
 /** Deleting a tag never deletes a group — any group that had it just reverts to "no tag". */
 export async function deleteGroupTagAction(tagId: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await deleteGroupTag(tagId);

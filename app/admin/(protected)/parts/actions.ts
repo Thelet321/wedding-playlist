@@ -20,7 +20,7 @@ export interface PartFormState {
 
 export async function updateEventPart(_prevState: PartFormState, formData: FormData): Promise<PartFormState> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     return { error: "לא מחוברת" };
   }
 

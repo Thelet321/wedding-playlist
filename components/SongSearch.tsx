@@ -34,11 +34,13 @@ export function SongSearch({
   removeAction,
   initialPicks,
   quota,
+  canEdit = true,
 }: {
   addAction: (track: { id: string; name: string; artistName: string; durationMs: number; albumArtUrl: string | null }) => Promise<AddResult>;
   removeAction: (pickId: string) => Promise<void>;
   initialPicks: Pick[];
   quota: number;
+  canEdit?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchTrack[]>([]);
@@ -107,14 +109,16 @@ export function SongSearch({
             className="flex items-center gap-2 rounded-full bg-gold-100 px-3 py-1 text-sm text-ink"
           >
             {pick.trackName} — {pick.artistName}
-            <button
-              type="button"
-              onClick={() => handleRemove(pick.id)}
-              className="text-ink-muted hover:text-blush-500"
-              aria-label="הסרה"
-            >
-              ✕
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => handleRemove(pick.id)}
+                className="text-ink-muted hover:text-blush-500"
+                aria-label="הסרה"
+              >
+                ✕
+              </button>
+            )}
           </span>
         ))}
       </div>
@@ -123,7 +127,7 @@ export function SongSearch({
         {quotaReached ? "המכסה שלך מולאה — אפשר להסיר שיר ולבחור אחר." : `נבחרו ${picks.length} מתוך ${quota}.`}
       </p>
 
-      {!quotaReached && (
+      {!quotaReached && canEdit && (
         <input
           type="text"
           value={query}

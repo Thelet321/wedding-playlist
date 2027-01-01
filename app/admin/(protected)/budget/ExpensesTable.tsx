@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import {
   addReceiptAction,
   deleteExpenseAction,
@@ -27,6 +28,7 @@ export interface Expense {
 }
 
 export function ExpensesTable({ expenses, payers }: { expenses: Expense[]; payers: Payer[] }) {
+  const canEdit = useCanEdit();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -162,17 +164,21 @@ export function ExpensesTable({ expenses, payers }: { expenses: Expense[]; payer
                     >
                       פרטים{expense.receipts.length > 0 ? ` (${expense.receipts.length})` : ""}
                     </button>
-                    <button type="button" onClick={() => startEdit(expense)} className="text-xs text-gold-600 underline">
-                      עריכה
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleDelete(expense.id, expense.description)}
-                      className="text-xs text-blush-500 underline disabled:opacity-50"
-                    >
-                      הסרה
-                    </button>
+                    {canEdit && (
+                      <>
+                        <button type="button" onClick={() => startEdit(expense)} className="text-xs text-gold-600 underline">
+                          עריכה
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleDelete(expense.id, expense.description)}
+                          className="text-xs text-blush-500 underline disabled:opacity-50"
+                        >
+                          הסרה
+                        </button>
+                      </>
+                    )}
                   </td>
                 </>
               )}
@@ -188,11 +194,12 @@ export function ExpensesTable({ expenses, payers }: { expenses: Expense[]; payer
                       <label className="mb-1 block text-xs font-medium text-ink-muted">הערות</label>
                       <textarea
                         rows={2}
+                        readOnly={!canEdit}
                         defaultValue={notesDraft[expense.id] ?? expense.notes ?? ""}
                         onChange={(e) => setNotesDraft((prev) => ({ ...prev, [expense.id]: e.target.value }))}
-                        onBlur={(e) => handleNotesBlur(expense.id, e.target.value)}
+                        onBlur={(e) => canEdit && handleNotesBlur(expense.id, e.target.value)}
                         placeholder="פרטים נוספים…"
-                        className="w-full max-w-md rounded-xl border border-zinc-200 p-2 text-sm"
+                        className="w-full max-w-md rounded-xl border border-zinc-200 p-2 text-sm disabled:opacity-50"
                       />
                     </div>
                     <div>
@@ -203,27 +210,31 @@ export function ExpensesTable({ expenses, payers }: { expenses: Expense[]; payer
                             <a href={r.data} target="_blank" rel="noreferrer">
                               <img src={r.data} alt="קבלה" className="h-16 w-16 rounded-lg border border-zinc-200 object-cover" />
                             </a>
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => handleDeleteReceipt(r.id)}
-                              className="absolute -top-1.5 -end-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs text-blush-500 shadow"
-                              aria-label="מחיקת קבלה"
-                            >
-                              ✕
-                            </button>
+                            {canEdit && (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => handleDeleteReceipt(r.id)}
+                                className="absolute -top-1.5 -end-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs text-blush-500 shadow"
+                                aria-label="מחיקת קבלה"
+                              >
+                                ✕
+                              </button>
+                            )}
                           </div>
                         ))}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleAddReceipt(expense.id, file);
-                            e.target.value = "";
-                          }}
-                          className="text-xs file:me-2 file:rounded-full file:border-0 file:bg-gold-100 file:px-2 file:py-1 file:text-xs"
-                        />
+                        {canEdit && (
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleAddReceipt(expense.id, file);
+                              e.target.value = "";
+                            }}
+                            className="text-xs file:me-2 file:rounded-full file:border-0 file:bg-gold-100 file:px-2 file:py-1 file:text-xs"
+                          />
+                        )}
                       </div>
                     </div>
                   </div>

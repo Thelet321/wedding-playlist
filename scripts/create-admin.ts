@@ -1,16 +1,18 @@
 /**
- * Creates or resets the admin login. Usage:
- *   npm run create-admin -- owner@example.com "a new password"
+ * Creates or resets an admin login. Usage:
+ *   npm run create-admin -- owner@example.com "a new password" [ADMIN|VIEWER]
+ * Role defaults to ADMIN (full edit access); VIEWER is read-only.
  */
 import { PrismaClient } from "../app/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { hashPassword } from "../lib/auth/password";
 
-const [, , rawEmail, password] = process.argv;
+const [, , rawEmail, password, rawRole] = process.argv;
 const email = rawEmail?.trim().toLowerCase();
+const role = rawRole?.trim().toUpperCase() === "VIEWER" ? "VIEWER" : "ADMIN";
 
 if (!email || !password) {
-  console.error('Usage: npm run create-admin -- "email@example.com" "new-password"');
+  console.error('Usage: npm run create-admin -- "email@example.com" "new-password" [ADMIN|VIEWER]');
   process.exit(1);
 }
 
@@ -29,10 +31,10 @@ async function main() {
   const passwordHash = await hashPassword(password);
   const admin = await prisma.adminUser.upsert({
     where: { email },
-    update: { passwordHash },
-    create: { email, passwordHash },
+    update: { passwordHash, role },
+    create: { email, passwordHash, role },
   });
-  console.log(`Admin credentials set for ${admin.email}.`);
+  console.log(`${admin.role} credentials set for ${admin.email}.`);
 }
 
 main()

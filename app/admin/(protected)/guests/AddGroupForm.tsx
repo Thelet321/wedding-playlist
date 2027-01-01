@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import { addGroup, type AddGroupState } from "./actions";
 import type { GroupTag } from "./GroupRow";
 
@@ -10,6 +11,9 @@ const NEW_TAG_VALUE = "__new__";
 export function AddGroupForm({ allTags }: { allTags: GroupTag[] }) {
   const [state, formAction, pending] = useActionState(addGroup, initialState);
   const [tagMode, setTagMode] = useState<"select" | "new">(allTags.length > 0 ? "select" : "new");
+  const canEdit = useCanEdit();
+
+  if (!canEdit) return null;
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">

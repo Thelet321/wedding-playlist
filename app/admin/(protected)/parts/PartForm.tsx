@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import { updateEventPart, type PartFormState } from "./actions";
 import { computePerPersonQuota, computeTotalSlots } from "@/lib/songs/quota";
 
@@ -20,6 +21,7 @@ export function PartForm({
   totalComingPeople: number;
 }) {
   const [state, formAction, pending] = useActionState(updateEventPart, initialState);
+  const canEdit = useCanEdit();
   const [duration, setDuration] = useState(part.durationMinutes);
   const [avgSeconds, setAvgSeconds] = useState(part.avgSongSeconds);
   const [coupleCount, setCoupleCount] = useState(part.coupleReservedCount);
@@ -36,7 +38,8 @@ export function PartForm({
           name="label"
           defaultValue={part.label}
           required
-          className="w-full rounded-xl border border-zinc-200 p-2"
+          disabled={!canEdit}
+          className="w-full rounded-xl border border-zinc-200 p-2 disabled:opacity-60"
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -49,7 +52,8 @@ export function PartForm({
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value) || 0)}
             required
-            className="ltr-field w-full rounded-xl border border-zinc-200 p-2"
+            disabled={!canEdit}
+            className="ltr-field w-full rounded-xl border border-zinc-200 p-2 disabled:opacity-60"
           />
         </div>
         <div>
@@ -61,7 +65,8 @@ export function PartForm({
             value={avgSeconds}
             onChange={(e) => setAvgSeconds(Number(e.target.value) || 0)}
             required
-            className="ltr-field w-full rounded-xl border border-zinc-200 p-2"
+            disabled={!canEdit}
+            className="ltr-field w-full rounded-xl border border-zinc-200 p-2 disabled:opacity-60"
           />
           <p className="mt-1 text-xs text-ink-muted">המלצה: 210 (3:30 דקות)</p>
         </div>
@@ -75,7 +80,8 @@ export function PartForm({
           value={coupleCount}
           onChange={(e) => setCoupleCount(Number(e.target.value) || 0)}
           required
-          className="ltr-field w-full rounded-xl border border-zinc-200 p-2"
+          disabled={!canEdit}
+          className="ltr-field w-full rounded-xl border border-zinc-200 p-2 disabled:opacity-60"
         />
       </div>
 
@@ -94,13 +100,15 @@ export function PartForm({
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       {state.success && <p className="text-sm text-sage-700">נשמר ✓</p>}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="self-start rounded-full bg-gold-400 px-5 py-2 font-semibold text-ink disabled:opacity-50"
-      >
-        {pending ? "שומר…" : "שמירה"}
-      </button>
+      {canEdit && (
+        <button
+          type="submit"
+          disabled={pending}
+          className="self-start rounded-full bg-gold-400 px-5 py-2 font-semibold text-ink disabled:opacity-50"
+        >
+          {pending ? "שומר…" : "שמירה"}
+        </button>
+      )}
     </form>
   );
 }

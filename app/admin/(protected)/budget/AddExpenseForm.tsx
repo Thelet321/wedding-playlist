@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import { addExpenseAction, type AddExpenseState } from "./actions";
 import type { Payer } from "./PayerManager";
 
@@ -8,6 +9,9 @@ const initialState: AddExpenseState = {};
 
 export function AddExpenseForm({ payers }: { payers: Payer[] }) {
   const [state, formAction, pending] = useActionState(addExpenseAction, initialState);
+  const canEdit = useCanEdit();
+
+  if (!canEdit) return null;
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">

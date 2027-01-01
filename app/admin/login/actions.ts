@@ -27,6 +27,7 @@ export async function login(_prevState: LoginState, formData: FormData): Promise
   session.isAdmin = true;
   session.adminId = admin.id;
   session.adminEmail = admin.email;
+  session.role = admin.role === "VIEWER" ? "VIEWER" : "ADMIN";
   await session.save();
 
   redirect("/admin");

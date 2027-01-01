@@ -53,6 +53,9 @@ model AdminUser {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
+  // "ADMIN" (full edit access) or "VIEWER" (read-only — every mutating
+  // server action rejects a VIEWER session).
+  role         String   @default("ADMIN")
   createdAt    DateTime @default(now())
 }
 

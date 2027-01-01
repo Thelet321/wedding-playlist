@@ -1,14 +1,19 @@
 import { prisma } from "@/lib/db";
 import { SongSearch } from "@/components/SongSearch";
+import { getSession } from "@/lib/auth/session";
 import { addCouplePickAction, removeCouplePickAction } from "./actions";
 
 export const instant = false;
 
 export default async function PicksPage() {
-  const parts = await prisma.eventPart.findMany({
-    orderBy: { order: "asc" },
-    include: { picks: { where: { personId: null } } },
-  });
+  const [parts, session] = await Promise.all([
+    prisma.eventPart.findMany({
+      orderBy: { order: "asc" },
+      include: { picks: { where: { personId: null } } },
+    }),
+    getSession(),
+  ]);
+  const canEdit = session.role !== "VIEWER";
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
@@ -30,6 +35,7 @@ export default async function PicksPage() {
               durationMs: pick.durationMs,
             }))}
             quota={part.coupleReservedCount}
+            canEdit={canEdit}
           />
         </section>
       ))}

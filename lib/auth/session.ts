@@ -1,10 +1,15 @@
 import { cookies } from "next/headers";
 import { getIronSession, type IronSession } from "iron-session";
 
+export type AdminRole = "ADMIN" | "VIEWER";
+
 export interface SessionData {
   isAdmin?: boolean;
   adminId?: string;
   adminEmail?: string;
+  // Absent means ADMIN — sessions created before this field existed must
+  // keep full access rather than suddenly becoming read-only.
+  role?: AdminRole;
 }
 
 const sessionPassword = process.env.SESSION_SECRET;

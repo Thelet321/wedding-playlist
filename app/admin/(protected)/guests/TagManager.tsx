@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useCanEdit } from "@/components/EditPermission";
 import { createStandaloneTagAction, deleteGroupTagAction, renameGroupTagAction } from "./actions";
 import { tagColorClass } from "@/lib/groupLabels";
 import type { GroupTag } from "./GroupRow";
@@ -9,6 +10,7 @@ import type { GroupTag } from "./GroupRow";
 // explicitly a "change this everywhere" action, so it can't be confused
 // with just assigning a tag to one group (see GroupRow's own select).
 export function TagManager({ tags }: { tags: GroupTag[] }) {
+  const canEdit = useCanEdit();
   const [open, setOpen] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -62,6 +64,8 @@ export function TagManager({ tags }: { tags: GroupTag[] }) {
       await deleteGroupTagAction(tagId);
     });
   }
+
+  if (!canEdit) return null;
 
   return (
     <div className="mt-3 rounded-xl border border-gold-100 p-3">

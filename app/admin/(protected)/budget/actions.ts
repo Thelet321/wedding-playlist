@@ -50,7 +50,7 @@ async function fileToDataUrl(file: File): Promise<{ ok: true; dataUrl: string } 
 
 export async function addExpenseAction(_prevState: AddExpenseState, formData: FormData): Promise<AddExpenseState> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     return { error: "לא מחוברת" };
   }
 
@@ -87,7 +87,7 @@ export async function updateExpenseAction(
   data: { description: string; amount: number; payerId: string; notes?: string | null },
 ): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const parsed = expenseSchema.safeParse(data);
@@ -101,7 +101,7 @@ export async function updateExpenseAction(
 
 export async function updateExpenseNotesAction(expenseId: string, notes: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = notes.trim();
@@ -115,7 +115,7 @@ export async function updateExpenseNotesAction(expenseId: string, notes: string)
 
 export async function addReceiptAction(expenseId: string, formData: FormData): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const file = formData.get("receipt");
@@ -133,7 +133,7 @@ export async function addReceiptAction(expenseId: string, formData: FormData): P
 
 export async function deleteReceiptAction(receiptId: string): Promise<void> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await deleteReceipt(receiptId);
@@ -142,7 +142,7 @@ export async function deleteReceiptAction(receiptId: string): Promise<void> {
 
 export async function deleteExpenseAction(expenseId: string): Promise<void> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   await deleteExpense(expenseId);
@@ -151,7 +151,7 @@ export async function deleteExpenseAction(expenseId: string): Promise<void> {
 
 export async function createPayerAction(name: string, side: PayerSide): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = name.trim();
@@ -169,7 +169,7 @@ export async function createPayerAction(name: string, side: PayerSide): Promise<
 
 export async function setPayerSideAction(payerId: string, side: PayerSide): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const parsedSide = sideSchema.safeParse(side);
@@ -183,7 +183,7 @@ export async function setPayerSideAction(payerId: string, side: PayerSide): Prom
 
 export async function renamePayerAction(payerId: string, name: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const trimmed = name.trim();
@@ -201,7 +201,7 @@ export async function renamePayerAction(payerId: string, name: string): Promise<
 
 export async function deletePayerAction(payerId: string): Promise<{ error?: string }> {
   const session = await getSession();
-  if (!session.isAdmin) {
+  if (!session.isAdmin || session.role === "VIEWER") {
     throw new Error("UNAUTHORIZED");
   }
   const result = await deletePayer(payerId);

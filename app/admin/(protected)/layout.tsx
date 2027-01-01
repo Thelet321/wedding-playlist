@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { countChildren, countComingPeople, countInvitedPeople } from "@/lib/people";
 import { getSession } from "@/lib/auth/session";
 import { logout } from "@/app/admin/login/actions";
+import { EditPermissionProvider } from "@/components/EditPermission";
 
 // This is a low-traffic, single-user internal tool gated behind a session
 // cookie read on every request — there's no static shell worth chasing here,
@@ -25,6 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!session.isAdmin) {
     redirect("/admin/login");
   }
+  const canEdit = session.role !== "VIEWER";
 
   const [totalInvitedPeople, totalComingPeople, childrenCount] = await Promise.all([
     countInvitedPeople(),
@@ -50,6 +52,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {childrenCount > 0 && <span className="ms-1 font-normal text-ink-muted">(+{childrenCount})</span>}
           </span>
           <span>{session.adminEmail}</span>
+          {!canEdit && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">צפייה בלבד</span>
+          )}
           <form action={logout}>
             <button type="submit" className="underline hover:text-gold-600">
               התנתקות
@@ -57,7 +62,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </form>
         </div>
       </header>
-      <main className="flex-1 px-4 py-6">{children}</main>
+      <main className="flex-1 px-4 py-6">
+        <EditPermissionProvider canEdit={canEdit}>{children}</EditPermissionProvider>
+      </main>
     </div>
   );
 }
