@@ -16,6 +16,7 @@ const NAV_LINKS = [
   { href: "/admin/parts", label: "חלקי האירוע" },
   { href: "/admin/picks", label: "השירים שלנו" },
   { href: "/admin/guests", label: "אורחים" },
+  { href: "/admin/budget", label: "תקציב" },
   { href: "/admin/playlist", label: "הפלייליסט הסופי" },
 ];
 

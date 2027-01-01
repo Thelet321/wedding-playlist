@@ -130,6 +130,29 @@ model Person {
   @@index([groupId])
 }
 
+// Someone who fronts money for the wedding budget (typically a parent) —
+// managed by the couple as a free-standing list, not tied to Guest/Person
+// since payers are usually not invited guests themselves.
+model Payer {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  expenses  Expense[]
+}
+
+// A single budget line: what it was for, how much, and who actually paid it.
+// Amounts are whole shekels (no agorot) — good enough for wedding-scale costs.
+model Expense {
+  id          String   @id @default(cuid())
+  description String
+  amount      Int
+  payerId     String
+  payer       Payer    @relation(fields: [payerId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([payerId])
+}
+
 // A single chosen song, either by a person (personId set) or by the couple
 // (personId null). spotifyTrackId is globally unique across the whole event
 // — once any track is picked once, nobody else can pick it again for any
