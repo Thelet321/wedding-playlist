@@ -61,6 +61,7 @@ export function ExpensesTable({ expenses, payers }: { expenses: Expense[]; payer
     setDescription(expense.description);
     setAmount(String(expense.amount));
     setPayerId(expense.payerId);
+    setExpandedId(expense.id);
     setError(null);
   }
 
@@ -132,7 +133,14 @@ export function ExpensesTable({ expenses, payers }: { expenses: Expense[]; payer
                       ))}
                     </select>
                   </td>
-                  <td className="py-2 flex gap-2">
+                  <td className="py-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(expandedId === expense.id ? null : expense.id)}
+                      className="text-xs text-gold-600 underline"
+                    >
+                      פרטים{expense.receipts.length > 0 ? ` (${expense.receipts.length})` : ""}
+                    </button>
                     <button type="button" disabled={isPending} onClick={() => handleSave(expense.id)} className="text-xs text-gold-600 underline">
                       שמירה
                     </button>
