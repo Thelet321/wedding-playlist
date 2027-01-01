@@ -136,6 +136,9 @@ model Person {
 model Payer {
   id        String    @id @default(cuid())
   name      String    @unique
+  // Which side of the couple this payer's expenses count toward — "TCHELET" or "YOTAM".
+  // There can be more than one payer per side; the budget still splits 50/50 between the two sides.
+  side      String
   createdAt DateTime  @default(now())
   expenses  Expense[]
 }
@@ -143,14 +146,29 @@ model Payer {
 // A single budget line: what it was for, how much, and who actually paid it.
 // Amounts are whole shekels (no agorot) — good enough for wedding-scale costs.
 model Expense {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   description String
   amount      Int
+  notes       String?
   payerId     String
-  payer       Payer    @relation(fields: [payerId], references: [id])
-  createdAt   DateTime @default(now())
+  payer       Payer     @relation(fields: [payerId], references: [id])
+  receipts    Receipt[]
+  createdAt   DateTime  @default(now())
 
   @@index([payerId])
+}
+
+// A receipt/screenshot attached to an expense, stored as a base64 data URL —
+// small-scale image volume (a few dozen wedding receipts), so no separate
+// file storage service is needed.
+model Receipt {
+  id        String   @id @default(cuid())
+  expenseId String
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  data      String
+  createdAt DateTime @default(now())
+
+  @@index([expenseId])
 }
 
 // A single chosen song, either by a person (personId set) or by the couple

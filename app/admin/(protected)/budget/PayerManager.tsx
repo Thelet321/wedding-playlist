@@ -1,16 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createPayerAction, deletePayerAction, renamePayerAction } from "./actions";
+import { SIDE_LABELS, type PayerSide } from "@/lib/budget-constants";
+import { createPayerAction, deletePayerAction, renamePayerAction, setPayerSideAction } from "./actions";
 
 export interface Payer {
   id: string;
   name: string;
+  side: string;
 }
+
+const SIDES: PayerSide[] = ["TCHELET", "YOTAM"];
 
 export function PayerManager({ payers }: { payers: Payer[] }) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newSide, setNewSide] = useState<PayerSide>("TCHELET");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameInput, setRenameInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,13 +34,21 @@ export function PayerManager({ payers }: { payers: Payer[] }) {
     const name = newName.trim();
     if (!name) return;
     startTransition(async () => {
-      const result = await createPayerAction(name);
+      const result = await createPayerAction(name, newSide);
       if (result.error) {
         setError(result.error);
       } else {
         setError(null);
         setNewName("");
       }
+    });
+  }
+
+  function handleToggleSide(payerId: string, currentSide: string) {
+    const nextSide: PayerSide = currentSide === "TCHELET" ? "YOTAM" : "TCHELET";
+    startTransition(async () => {
+      const result = await setPayerSideAction(payerId, nextSide);
+      if (result.error) setError(result.error);
     });
   }
 
@@ -99,6 +112,15 @@ export function PayerManager({ payers }: { payers: Payer[] }) {
                 <button
                   type="button"
                   disabled={isPending}
+                  onClick={() => handleToggleSide(p.id, p.side)}
+                  className="rounded-full bg-white px-1.5 py-0.5 text-[10px] text-ink-muted"
+                  title="לחיצה להחלפת צד"
+                >
+                  {SIDE_LABELS[p.side as PayerSide] ?? p.side}
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
                   onClick={() => handleDelete(p.id, p.name)}
                   className="text-ink-muted hover:text-blush-500"
                   aria-label={`מחיקת ${p.name}`}
@@ -108,7 +130,7 @@ export function PayerManager({ payers }: { payers: Payer[] }) {
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -116,6 +138,18 @@ export function PayerManager({ payers }: { payers: Payer[] }) {
               placeholder="שם משלם/ת חדש/ה"
               className="w-48 rounded-xl border border-zinc-200 p-1.5 text-sm"
             />
+            <div className="flex overflow-hidden rounded-xl border border-zinc-200 text-xs">
+              {SIDES.map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  onClick={() => setNewSide(side)}
+                  className={`px-2 py-1.5 ${newSide === side ? "bg-gold-400 font-semibold text-ink" : "bg-white text-ink-muted"}`}
+                >
+                  {SIDE_LABELS[side]}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               disabled={isPending}

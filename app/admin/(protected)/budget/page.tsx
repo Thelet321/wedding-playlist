@@ -28,6 +28,8 @@ export default async function BudgetPage() {
           amount: e.amount,
           payerId: e.payerId,
           payerName: e.payer.name,
+          notes: e.notes,
+          receipts: e.receipts.map((r) => ({ id: r.id, data: r.data })),
           createdAt: e.createdAt.toISOString(),
         }))}
         payers={payers}

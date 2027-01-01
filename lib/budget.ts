@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/db";
+import type { PayerSide } from "@/lib/budget-constants";
+
+export type { PayerSide };
 
 export async function listPayers() {
   return prisma.payer.findMany({ orderBy: { createdAt: "asc" } });
@@ -6,21 +9,25 @@ export async function listPayers() {
 
 export async function listExpenses() {
   return prisma.expense.findMany({
-    include: { payer: true },
+    include: { payer: true, receipts: { orderBy: { createdAt: "asc" } } },
     orderBy: { createdAt: "desc" },
   });
 }
 
-export async function getOrCreatePayer(name: string) {
+export async function getOrCreatePayer(name: string, side: PayerSide) {
   return prisma.payer.upsert({
     where: { name },
     update: {},
-    create: { name },
+    create: { name, side },
   });
 }
 
 export async function renamePayer(payerId: string, name: string) {
   await prisma.payer.update({ where: { id: payerId }, data: { name } });
+}
+
+export async function setPayerSide(payerId: string, side: PayerSide) {
+  await prisma.payer.update({ where: { id: payerId }, data: { side } });
 }
 
 /** Deleting a payer who still has expenses would orphan them — block it instead. */
@@ -33,13 +40,13 @@ export async function deletePayer(payerId: string): Promise<{ ok: true } | { ok:
   return { ok: true };
 }
 
-export async function createExpense(data: { description: string; amount: number; payerId: string }) {
+export async function createExpense(data: { description: string; amount: number; payerId: string; notes?: string | null }) {
   return prisma.expense.create({ data });
 }
 
 export async function updateExpense(
   expenseId: string,
-  data: Partial<{ description: string; amount: number; payerId: string }>,
+  data: Partial<{ description: string; amount: number; payerId: string; notes: string | null }>,
 ) {
   await prisma.expense.update({ where: { id: expenseId }, data });
 }
@@ -48,24 +55,32 @@ export async function deleteExpense(expenseId: string) {
   await prisma.expense.delete({ where: { id: expenseId } });
 }
 
+/** `data` is a full data URL (e.g. "data:image/jpeg;base64,..."), capped client- and server-side at a few MB. */
+export async function addReceipt(expenseId: string, data: string) {
+  return prisma.receipt.create({ data: { expenseId, data } });
+}
+
+export async function deleteReceipt(receiptId: string) {
+  await prisma.receipt.delete({ where: { id: receiptId } });
+}
+
 export interface BudgetSummary {
   total: number;
   half: number;
-  byPayer: { payerId: string; payerName: string; paid: number; balance: number }[];
+  sides: { side: PayerSide; paid: number; balance: number }[];
+  byPayer: { payerId: string; payerName: string; side: PayerSide; paid: number }[];
 }
 
 /**
- * The whole budget is meant to split 50/50 regardless of which payer
- * actually fronted each line item — `balance` is how far each payer is from
- * having covered their own half (positive = paid more than their half,
- * negative = still owes to reach it). Anyone paying who isn't part of the
- * 50/50 split (e.g. the couple themselves covering something) still counts
- * toward the total, which is why balances across all payers don't
- * necessarily sum to zero.
+ * Every payer belongs to one of the two sides (there can be several payers
+ * per side), and the whole budget splits 50/50 between the sides, not
+ * between individual payers. `balance` on a side is how far that side is
+ * from having covered its own half (positive = paid more than its half,
+ * negative = still owes to reach it).
  */
 export function summarizeBudget(
-  expenses: { amount: number; payerId: string; payer: { name: string } }[],
-  payers: { id: string; name: string }[],
+  expenses: { amount: number; payerId: string; payer: { name: string; side: string } }[],
+  payers: { id: string; name: string; side: string }[],
 ): BudgetSummary {
   const total = expenses.reduce((sum, e) => sum + e.amount, 0);
   const half = total / 2;
@@ -75,10 +90,17 @@ export function summarizeBudget(
     paidByPayer.set(e.payerId, (paidByPayer.get(e.payerId) ?? 0) + e.amount);
   }
 
-  const byPayer = payers.map((p) => {
-    const paid = paidByPayer.get(p.id) ?? 0;
-    return { payerId: p.id, payerName: p.name, paid, balance: paid - half };
+  const byPayer = payers.map((p) => ({
+    payerId: p.id,
+    payerName: p.name,
+    side: p.side as PayerSide,
+    paid: paidByPayer.get(p.id) ?? 0,
+  }));
+
+  const sides = (["TCHELET", "YOTAM"] as const).map((side) => {
+    const paid = byPayer.filter((p) => p.side === side).reduce((sum, p) => sum + p.paid, 0);
+    return { side, paid, balance: paid - half };
   });
 
-  return { total, half, byPayer };
+  return { total, half, sides, byPayer };
 }
